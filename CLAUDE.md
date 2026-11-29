@@ -60,6 +60,11 @@ same rules.
 - **Every tool and every step a voice turn waits for says what it does step by step and what it costs**: calls to
   Home Assistant or devices, downloads, subscriptions, waits, and what the turn waits for versus what runs after it.
   Anything that grows with the number of items is named.
+- **A skill's spec has example dialogues**: one per kind of voice turn it handles (starting, the usual steps,
+  asking back, an interruption, ending), each as the user's words and what happens. They come with the spec, before
+  building.
+- **The run on the test HA is an eval**: a skill's end-to-end run is written as eval scenarios (`evals/scenarios`),
+  and what it finds or corrects is kept there. A simple skill has 3 or 4 scenarios.
 - Every scenario has a fixed id (`AB-07`) that is never reused, and a tag `@stepN` for the step that builds it.
 - A built step goes into the map in `docs/scenarios_test.go`; every scenario of it then needs a test named
   `TestAB07_…`.
