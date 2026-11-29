@@ -12,6 +12,12 @@ HA's Telegram events and actions:
   (Telegram HTML), "typing …" shows while she thinks.
 Chats that belong to no person are ignored: HA's list of allowed chats plus
 the person's channels decide who talks to Mira.
+
+A character with a bot of its own (docs/spec/characters.md, "A character on
+Telegram", in miraassist/mira-app): the event names its bot's config entry;
+the turn is that character's, and the answer goes through that bot's notify
+entity for the chat. The person is found by the chat's id, which is the
+same in every bot (decision 19).
 """
 
 from __future__ import annotations
@@ -39,21 +45,84 @@ NEW_TEXT = {"de": "Okay, neues Gespräch.", "en": "Okay, new conversation."}
 TIMEOUT = 120
 
 
-def chats_of_persons(hass: HomeAssistant) -> dict[int, tuple[str, str]]:
-    """Telegram chat id -> (person key, the chat's notify entity), for the
-    chats among the persons' channels."""
+def _chat_id(hass: HomeAssistant, entity: er.RegistryEntry) -> int | None:
+    """The chat id of a Telegram notify entity (its subentry's), or None."""
+    if entity.platform != TELEGRAM or not entity.config_subentry_id:
+        return None
+    bot = hass.config_entries.async_get_entry(entity.config_entry_id or "")
+    chat = bot.subentries.get(entity.config_subentry_id) if bot else None
+    if chat is None or "chat_id" not in chat.data:
+        return None
+    try:
+        return int(chat.data["chat_id"])
+    except TypeError, ValueError:
+        return None
+
+
+def persons_of_chats(hass: HomeAssistant) -> dict[int, str]:
+    """Telegram chat id -> person key, for the chats among the persons'
+    channels, of any bot: a private chat's id is the user's id in every bot
+    (docs/spec/characters.md, decision 19)."""
     registry = er.async_get(hass)
-    out: dict[int, tuple[str, str]] = {}
+    out: dict[int, str] = {}
     for person, settings in person_settings(hass).items():
         for channel in settings.get("channels") or []:
-            entry = registry.async_get(channel)
-            if entry is None or entry.platform != TELEGRAM or not entry.config_subentry_id:
-                continue
-            bot = hass.config_entries.async_get_entry(entry.config_entry_id or "")
-            chat = bot.subentries.get(entry.config_subentry_id) if bot else None
-            if chat is not None and "chat_id" in chat.data:
-                out[int(chat.data["chat_id"])] = (person_key(hass, person), channel)
+            entity = registry.async_get(channel)
+            chat = _chat_id(hass, entity) if entity else None
+            if chat is not None:
+                out[chat] = person_key(hass, person)
     return out
+
+
+def notify_of_chat(hass: HomeAssistant, bot: str, chat: int) -> str | None:
+    """The notify entity of the bot's config entry for the chat (the chat's
+    subentry there), or None when the chat is not allowed in that bot."""
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, bot):
+        if entity.domain == "notify" and _chat_id(hass, entity) == chat:
+            return entity.entity_id
+    return None
+
+
+def character_of_bot(entry: Any, bot: str) -> str:
+    """The character whose telegram_bot is the bot's config entry; "" for
+    Mira (a bot no character names, or an older service)."""
+    data = entry.runtime_data.coordinator.data
+    chars = data.get("characters") if isinstance(data, dict) else None
+    for c in chars if isinstance(chars, list) else []:
+        if isinstance(c, dict) and c.get("id") and c.get("telegram_bot") == bot:
+            return str(c["id"])
+    return ""
+
+
+def _target(hass: HomeAssistant, event: Event) -> tuple[str, str, str] | None:
+    """(person, the notify entity of the event's bot for the chat, the bot's
+    config entry) of an event, or None when no turn is run."""
+    chat = event.data.get("chat_id")
+    bot = event.data.get("bot")
+    bot_entry = bot.get("config_entry_id") if isinstance(bot, dict) else None
+    try:
+        chat = int(chat)
+    except TypeError, ValueError:
+        _LOGGER.warning("Telegram %s with a chat id that is no number (%r); ignored", event.event_type, chat)
+        return None
+    person = persons_of_chats(hass).get(chat)
+    if person is None:
+        _LOGGER.debug("Telegram chat %s belongs to no person; ignored", chat)
+        return None
+    if not isinstance(bot_entry, str) or not bot_entry:
+        _LOGGER.warning("Telegram %s of chat %s names no bot (%r); ignored", event.event_type, chat, bot)
+        return None
+    notify_entity = notify_of_chat(hass, bot_entry, chat)
+    if notify_entity is None:
+        _LOGGER.warning(
+            "Telegram chat %s is not allowed in the bot %s (%s); no turn. Allow it in the bot's settings",
+            chat,
+            bot.get("username") or bot_entry,
+            bot_entry,
+        )
+        return None
+    return person, notify_entity, bot_entry
 
 
 @callback
@@ -62,14 +131,12 @@ def async_setup_telegram(hass: HomeAssistant, entry: Any) -> CALLBACK_TYPE:
 
     async def on_text(event: Event) -> None:
         text = (event.data.get("text") or "").strip()
-        chat = event.data.get("chat_id")
-        if not text or chat is None:
+        if not text or event.data.get("chat_id") is None:
             return
-        target = chats_of_persons(hass).get(int(chat))
+        target = _target(hass, event)
         if target is None:
-            _LOGGER.debug("Telegram chat %s belongs to no person; ignored", chat)
             return
-        person, notify_entity = target
+        person, notify_entity, bot = target
         await _call(hass, "send_chat_action", {"entity_id": notify_entity, "chat_action": "typing"})
         try:
             reply = await entry.runtime_data.client.converse(
@@ -86,6 +153,9 @@ def async_setup_telegram(hass: HomeAssistant, entry: Any) -> CALLBACK_TYPE:
                 timeout=TIMEOUT,
                 channel="telegram",
                 person=person,
+                # The character whose bot it is (docs/spec/characters.md,
+                # decision 18); "" is Mira.
+                character=character_of_bot(entry, bot),
             )
             parts, mode = reply.html or [reply.text], "html"
         except MiraError as err:
@@ -100,10 +170,9 @@ def async_setup_telegram(hass: HomeAssistant, entry: Any) -> CALLBACK_TYPE:
 
     async def on_command(event: Event) -> None:
         command = str(event.data.get("command") or "").split("@", 1)[0].lower()
-        chat = event.data.get("chat_id")
-        if command not in NEW or chat is None:
+        if command not in NEW or event.data.get("chat_id") is None:
             return
-        target = chats_of_persons(hass).get(int(chat))
+        target = _target(hass, event)
         if target is None:
             return
         try:

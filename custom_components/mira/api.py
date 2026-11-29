@@ -278,24 +278,25 @@ class MiraClient:
         user_id: str | None = None,
         channel: str = "voice",
         person: str = "",
+        character: str = "",
     ) -> AgentReply:
         """Forward one user message and return the service's answer."""
-        data = await self._request(
-            "POST",
-            "/v1/conversation",
-            timeout,
-            json={
-                "text": text,
-                "conversation_id": conversation_id or "",
-                "device_id": device_id or "",
-                "language": language,
-                "agent_id": agent_id,
-                "extra_system_prompt": extra_system_prompt or "",
-                "user_id": user_id or "",
-                "channel": channel,
-                "person": person,
-            },
-        )
+        body = {
+            "text": text,
+            "conversation_id": conversation_id or "",
+            "device_id": device_id or "",
+            "language": language,
+            "agent_id": agent_id,
+            "extra_system_prompt": extra_system_prompt or "",
+            "user_id": user_id or "",
+            "channel": channel,
+            "person": person,
+        }
+        # The character whose turn it is (docs/spec/characters.md in
+        # miraassist/mira-app); none for Mira, and an older service ignores it.
+        if character:
+            body["character"] = character
+        data = await self._request("POST", "/v1/conversation", timeout, json=body)
         return _reply(data, conversation_id)
 
     async def converse_stream(
