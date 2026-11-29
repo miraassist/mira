@@ -108,3 +108,23 @@ async def test_cr21_the_options_edit_every_character_mira_first(hass, aioclient_
             "characters": [{"id": "billy", "name": "Billy Bass", "persona": "Ein singender Fisch.", "model": ""}],
         }
     ]
+
+
+async def test_cr23_an_empty_persona_shows_its_starting_text(hass, aioclient_mock, entry):
+    """CR-23: the service's persona is empty: "General" shows its starting
+    text, and leaving it as it is sends nothing."""
+    await _setup(hass, aioclient_mock, entry, STATUS)
+    start = "Du bist Mira, die Sprachassistentin dieses Haushalts."
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/ui/config",
+        json={"persona": {"value": "", "default": start}, "web_search": {"value": {"enabled": True}}},
+    )
+    aioclient_mock.put(f"{AGENT_URL}/v1/ui/config", json={})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "general"})
+    keys = {str(k): k for k in result["data_schema"].schema}
+    assert keys["persona"].description == {"suggested_value": start}
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"timeout": 20, "sidebar": True, "web_search": True, "persona": start}
+    )
+    assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]

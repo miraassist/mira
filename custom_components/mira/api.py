@@ -425,7 +425,7 @@ class MiraClient:
         search = (sections.get("web_search") or {}).get("value") or {}
         notifier = (sections.get("notifier") or {}).get("value")
         return {
-            "persona": str((sections.get("persona") or {}).get("value") or ""),
+            "persona": _persona(sections),
             "web_search": bool(search.get("enabled", True)),
             # The whole section, since it is replaced as a whole; the hold in
             # minutes, None when this service does not know it.
@@ -444,7 +444,7 @@ class MiraClient:
         edit = await self._request("GET", "/v1/ui/edit", 10) or {}
         chars = (sections.get("characters") or {}).get("value") or []
         return {
-            "persona": str((sections.get("persona") or {}).get("value") or ""),
+            "persona": _persona(sections),
             "voice_model": str((sections.get("voice_model") or {}).get("value") or ""),
             "characters": [c for c in chars if isinstance(c, dict) and c.get("id")],
             "models": sorted((edit.get("models") or {}).keys()),
@@ -495,3 +495,11 @@ class MiraClient:
     async def release_managed_config(self) -> None:
         """Hand watchers, persons and rooms back to the service's own web UI."""
         await self._request("DELETE", "/v1/ui/ha", 10)
+
+
+def _persona(sections: dict[str, Any]) -> str:
+    """The persona as the forms show it: empty, its starting text, which is
+    what holds then (docs/spec/characters.md in miraassist/mira-app, decision
+    13); an older service sends none."""
+    section = sections.get("persona") or {}
+    return str(section.get("value") or section.get("default") or "")
