@@ -706,6 +706,7 @@ FIELD_NAMES = {
         "name": "Name",
         "persona": "Persönlichkeit",
         "model": "Modell",
+        "device_control": "Haus steuern (aus: nur zum Unterhalten, ohne Geräte und Werkzeuge von Home Assistant)",
     },
     "en": {
         "channels": "Channels (notify targets, e.g. Telegram chat, companion app)",
@@ -718,6 +719,7 @@ FIELD_NAMES = {
         "name": "Name",
         "persona": "Personality",
         "model": "Model",
+        "device_control": "Control the house (off: only for talking, without Home Assistant's devices and tools)",
     },
 }
 
@@ -842,7 +844,13 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
                 vol.Required(names["model"], default=main): models,
             }
         )
-        other = vol.Schema({vol.Required(names["name"]): str, **mira.schema})
+        other = vol.Schema(
+            {
+                vol.Required(names["name"]): str,
+                **mira.schema,
+                vol.Required(names["device_control"], default=True): selector.BooleanSelector(),
+            }
+        )
         # A section's key is its title: the character's name as it is now.
         keys = {"Mira": ""}
         for c in current["characters"]:
@@ -866,6 +874,12 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
                         "name": str(values.get(c["id"], {}).get(names["name"]) or c.get("name") or "").strip(),
                         "persona": str(values.get(c["id"], {}).get(names["persona"]) or "").strip(),
                         "model": model(values.get(c["id"], {})),
+                        # decision 16: absent is on, so only off is sent
+                        **(
+                            {}
+                            if values.get(c["id"], {}).get(names["device_control"], c.get("device_control", True))
+                            else {"device_control": False}
+                        ),
                     }
                     for c in current["characters"]
                 ],
@@ -891,6 +905,7 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
                 names["name"]: c.get("name") or "",
                 names["persona"]: c.get("persona") or "",
                 names["model"]: c.get("model") or main,
+                names["device_control"]: c.get("device_control", True) is not False,
             }
 
         schema = vol.Schema(

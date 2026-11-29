@@ -128,3 +128,36 @@ async def test_cr23_an_empty_persona_shows_its_starting_text(hass, aioclient_moc
         result["flow_id"], {"timeout": 20, "sidebar": True, "web_search": True, "persona": start}
     )
     assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]
+
+
+async def test_cr28_the_options_switch_device_control(hass, aioclient_mock, entry):
+    """CR-28: Billy's "Haus steuern" off sends device_control false; on again,
+    the field is left out (on when absent)."""
+    await _setup(hass, aioclient_mock, entry, {**STATUS, "characters": [{"id": "billy", "name": "Billy"}]})
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/ui/config",
+        json={
+            "persona": {"value": "Trocken."},
+            "voice_model": {"value": ""},
+            "characters": {"value": [{"id": "billy", "name": "Billy", "persona": "Ein Fisch."}]},
+        },
+    )
+    aioclient_mock.get(f"{AGENT_URL}/v1/ui/edit", json={"models": {"main": {}}})
+    aioclient_mock.put(f"{AGENT_URL}/v1/ui/config", json={})
+    n = FIELD_NAMES["en"]
+    for on in (False, True):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "characters"})
+        await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            {
+                "Mira": {n["persona"]: "Trocken.", n["model"]: "main"},
+                "Billy": {n["name"]: "Billy", n["persona"]: "Ein Fisch.", n["model"]: "main", n["device_control"]: on},
+            },
+        )
+        await hass.async_block_till_done()
+    puts = [c[2] for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]
+    assert puts[0]["characters"] == [
+        {"id": "billy", "name": "Billy", "persona": "Ein Fisch.", "model": "", "device_control": False}
+    ]
+    assert puts[1]["characters"] == [{"id": "billy", "name": "Billy", "persona": "Ein Fisch.", "model": ""}]
