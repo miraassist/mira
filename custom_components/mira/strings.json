@@ -119,7 +119,8 @@
           "general": "General",
           "model": "AI model (LLM)",
           "persons": "Settings for persons",
-          "satellites": "Settings for satellites"
+          "satellites": "Settings for satellites",
+          "characters": "Characters"
         }
       },
       "general": {
@@ -197,6 +198,10 @@
         "data": {
           "api_key": "API key"
         }
+      },
+      "characters": {
+        "title": "Characters",
+        "description": "Mira and her characters: expand one to change its personality and model. New characters are added and removed on Mira's page (sidebar → Mira → Setup → Characters). {error}"
       }
     },
     "error": {
@@ -212,7 +217,9 @@
     "abort": {
       "not_loaded": "The Mira entry is not loaded.",
       "no_persons": "There are no persons in Home Assistant yet.",
-      "no_satellites": "There is no Assist satellite with an area."
+      "no_satellites": "There is no Assist satellite with an area.",
+      "no_characters": "This Mira service does not know characters yet; please update it.",
+      "cannot_connect": "Could not reach Mira at this address."
     }
   },
   "entity": {

@@ -13,7 +13,8 @@ from typing import Any, Literal
 
 from homeassistant.components import conversation
 from homeassistant.const import MATCH_ALL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import intent, llm
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -30,8 +31,52 @@ async def async_setup_entry(
     entry: MiraConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the conversation entity."""
+    """Set up the conversation entity, and one per character of the service
+    (docs/spec/characters.md in miraassist/mira-app): they come and go with
+    the characters the status lists."""
     async_add_entities([MiraConversationEntity(entry)])
+    shown: dict[str, MiraConversationEntity] = {}
+
+    @callback
+    def _characters() -> None:
+        data = entry.runtime_data.coordinator.data
+        if not isinstance(data, dict) or not isinstance(data.get("characters"), list):
+            # No status yet, or an older service: leave them as they are.
+            return
+        listed = {
+            str(c["id"]): str(c.get("name") or c["id"])
+            for c in data["characters"]
+            if isinstance(c, dict) and c.get("id")
+        }
+        new = [MiraConversationEntity(entry, cid, name) for cid, name in listed.items() if cid not in shown]
+        for entity in new:
+            shown[entity.character] = entity
+        if new:
+            async_add_entities(new)
+        for cid, entity in list(shown.items()):
+            if cid not in listed:
+                del shown[cid]
+                remove_character(hass, entry, cid)
+            elif entity.character_name != listed[cid]:
+                entity.rename(listed[cid])
+
+    _characters()
+    entry.async_on_unload(entry.runtime_data.coordinator.async_add_listener(_characters))
+
+
+def character_id(entry: MiraConfigEntry, character: str) -> str:
+    """The unique id of a character's entity and device."""
+    return f"{entry.entry_id}:character:{character}"
+
+
+@callback
+def remove_character(hass: HomeAssistant, entry: MiraConfigEntry, character: str) -> None:
+    """A character the service no longer has: its device goes, with its
+    entity. A pipeline that still names it is Home Assistant's to show."""
+    devices = dr.async_get(hass)
+    if device := devices.async_get_device_by_identifier((DOMAIN, character_id(entry, character)), entry.entry_id):
+        devices.async_remove_device(device.id)
+    _LOGGER.info("Character %s is gone at the service; its agent was removed", character)
 
 
 class MiraConversationEntity(conversation.ConversationEntity, conversation.AbstractConversationAgent):
@@ -45,15 +90,38 @@ class MiraConversationEntity(conversation.ConversationEntity, conversation.Abstr
     # The service controls the house itself, through its own MCP connection.
     _attr_supported_features = conversation.ConversationEntityFeature.CONTROL
 
-    def __init__(self, entry: MiraConfigEntry) -> None:
+    def __init__(self, entry: MiraConfigEntry, character: str = "", name: str = "") -> None:
         self.entry = entry
-        self._attr_unique_id = entry.entry_id
+        # A character's agent (docs/spec/characters.md in miraassist/mira-app):
+        # its own device, named like the character, beside Mira's.
+        self.character = character
+        self.character_name = name
+        if not character:
+            self._attr_unique_id = entry.entry_id
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, entry.entry_id)},
+                name="Mira",
+                manufacturer="Mira",
+                entry_type=DeviceEntryType.SERVICE,
+            )
+            return
+        self._attr_unique_id = character_id(entry, character)
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name="Mira",
+            identifiers={(DOMAIN, character_id(entry, character))},
+            name=name,
             manufacturer="Mira",
+            model="Character",
             entry_type=DeviceEntryType.SERVICE,
         )
+
+    def rename(self, name: str) -> None:
+        """The character was renamed at the service: its device follows,
+        unless a user named it in Home Assistant."""
+        self.character_name = name
+        devices = dr.async_get(self.hass)
+        key = (DOMAIN, character_id(self.entry, self.character))
+        if device := devices.async_get_device_by_identifier(key, self.entry.entry_id):
+            devices.async_update_device(device.id, name=name)
 
     @property
     def supported_languages(self) -> list[str] | Literal["*"]:
@@ -61,10 +129,13 @@ class MiraConversationEntity(conversation.ConversationEntity, conversation.Abstr
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        conversation.async_set_agent(self.hass, self.entry, self)
+        # The entry's agent is Mira's; a character is an agent by its entity.
+        if not self.character:
+            conversation.async_set_agent(self.hass, self.entry, self)
 
     async def async_will_remove_from_hass(self) -> None:
-        conversation.async_unset_agent(self.hass, self.entry)
+        if not self.character:
+            conversation.async_unset_agent(self.hass, self.entry)
         await super().async_will_remove_from_hass()
 
     async def _async_handle_message(
@@ -98,6 +169,7 @@ class MiraConversationEntity(conversation.ConversationEntity, conversation.Abstr
                     # Who is signed in (the app, its chat): Mira maps it to a
                     # person. Satellites have no user.
                     user_id=user_input.context.user_id,
+                    character=self.character,
                 ):
                     if isinstance(part, AgentReply):
                         reply = part

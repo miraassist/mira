@@ -119,7 +119,8 @@
           "general": "Allgemein",
           "model": "KI-Modell (LLM)",
           "persons": "Einstellungen für Personen",
-          "satellites": "Einstellungen für Satelliten"
+          "satellites": "Einstellungen für Satelliten",
+          "characters": "Charaktere"
         }
       },
       "general": {
@@ -197,6 +198,10 @@
         "data": {
           "api_key": "API-Schlüssel"
         }
+      },
+      "characters": {
+        "title": "Charaktere",
+        "description": "Mira und ihre Charaktere: Klapp einen auf, um Persönlichkeit und Modell zu ändern. Neue Charaktere legst du auf Miras Seite an und entfernst sie dort (Seitenleiste → Mira → Einrichtung → Charaktere). {error}"
       }
     },
     "error": {
@@ -212,7 +217,9 @@
     "abort": {
       "not_loaded": "Der Mira-Eintrag ist nicht geladen.",
       "no_persons": "In Home Assistant gibt es noch keine Personen.",
-      "no_satellites": "Es gibt keinen Assist-Satelliten mit Bereich."
+      "no_satellites": "Es gibt keinen Assist-Satelliten mit Bereich.",
+      "no_characters": "Dieser Mira-Service kennt noch keine Charaktere; bitte aktualisiere ihn.",
+      "cannot_connect": "Mira ist unter dieser Adresse nicht erreichbar."
     }
   },
   "entity": {

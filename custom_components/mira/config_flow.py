@@ -703,6 +703,9 @@ FIELD_NAMES = {
         "morning": "Beim Hereinkommen ansagen",
         "indicator": "Anzeige (z. B. LED-Ring)",
         "primary": "Hauptsatellit im Raum (bei mehreren: spricht, wo nicht klar ist, welcher)",
+        "name": "Name",
+        "persona": "Persönlichkeit",
+        "model": "Modell",
     },
     "en": {
         "channels": "Channels (notify targets, e.g. Telegram chat, companion app)",
@@ -712,6 +715,9 @@ FIELD_NAMES = {
         "morning": "Announce on entry",
         "indicator": "Indicator (e.g. LED ring)",
         "primary": "Main satellite in the room (with several: speaks where it is not clear which one)",
+        "name": "Name",
+        "persona": "Personality",
+        "model": "Model",
     },
 }
 
@@ -727,7 +733,9 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
     _general: dict[str, Any] | None = None
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["general", "model", "persons", "satellites"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["general", "model", "characters", "persons", "satellites"]
+        )
 
     def _model_client(self) -> MiraClient:
         return self.config_entry.runtime_data.client
@@ -800,6 +808,101 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
             )
         return self.async_show_form(
             step_id="general", data_schema=vol.Schema(fields), errors=errors, description_placeholders=placeholders
+        )
+
+    # What the service had when "Characters" opened.
+    _characters: dict[str, Any] | None = None
+
+    async def async_step_characters(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Every character, Mira first (docs/spec/characters.md in
+        miraassist/mira-app, decision 11): a section each with its persona and
+        model, the others with their name too. Characters are made and
+        removed on Mira's page; here they are only edited."""
+        entry = self.config_entry
+        if entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        client = entry.runtime_data.client
+        if user_input is None or self._characters is None:
+            try:
+                self._characters = await client.characters()
+            except MiraError:
+                return self.async_abort(reason="cannot_connect")
+            if self._characters is None:
+                return self.async_abort(reason="no_characters")
+            user_input = None
+        current = self._characters
+        names = self._names()
+        main = "main"
+        models = selector.SelectSelector(
+            selector.SelectSelectorConfig(options=[main] + [m for m in current["models"] if m != main])
+        )
+        mira = vol.Schema(
+            {
+                vol.Optional(names["persona"]): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
+                vol.Required(names["model"], default=main): models,
+            }
+        )
+        other = vol.Schema({vol.Required(names["name"]): str, **mira.schema})
+        # A section's key is its title: the character's name as it is now.
+        keys = {"Mira": ""}
+        for c in current["characters"]:
+            keys[str(c.get("name") or c["id"])] = str(c["id"])
+        errors: dict[str, str] = {}
+        placeholders = {"error": ""}
+        if user_input is not None:
+            values = {keys[k]: v for k, v in user_input.items() if k in keys}
+
+            def model(v: dict[str, Any]) -> str:
+                # main is the default: no model named.
+                chosen = str(v.get(names["model"]) or main)
+                return "" if chosen == main else chosen
+
+            sections: dict[str, Any] = {
+                "persona": str(values.get("", {}).get(names["persona"]) or "").strip(),
+                "voice_model": model(values.get("", {})),
+                "characters": [
+                    {
+                        "id": c["id"],
+                        "name": str(values.get(c["id"], {}).get(names["name"]) or c.get("name") or "").strip(),
+                        "persona": str(values.get(c["id"], {}).get(names["persona"]) or "").strip(),
+                        "model": model(values.get(c["id"], {})),
+                    }
+                    for c in current["characters"]
+                ],
+            }
+            try:
+                await client.set_sections(sections)
+            except MiraInvalidConfig as err:
+                errors["base"], placeholders["error"] = "invalid_config", str(err)
+            except MiraError:
+                errors["base"] = "cannot_connect"
+            if not errors:
+                self._characters = None
+                await entry.runtime_data.coordinator.async_request_refresh()
+                return self.async_create_entry(data=dict(entry.options))
+
+        def filled(cid: str) -> dict[str, Any]:
+            if user_input and (sent := next((v for k, v in user_input.items() if keys.get(k) == cid), None)):
+                return sent
+            if not cid:
+                return {names["persona"]: current["persona"], names["model"]: current["voice_model"] or main}
+            c = next(x for x in current["characters"] if x["id"] == cid)
+            return {
+                names["name"]: c.get("name") or "",
+                names["persona"]: c.get("persona") or "",
+                names["model"]: c.get("model") or main,
+            }
+
+        schema = vol.Schema(
+            {
+                vol.Required(key): section(
+                    self.add_suggested_values_to_schema(other if cid else mira, filled(cid)), {"collapsed": True}
+                )
+                for key, cid in keys.items()
+            }
+        )
+        return self.async_show_form(
+            step_id="characters", data_schema=schema, errors=errors, description_placeholders=placeholders
         )
 
     async def async_step_persons(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

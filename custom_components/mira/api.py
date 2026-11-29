@@ -308,6 +308,7 @@ class MiraClient:
         extra_system_prompt: str | None,
         timeout: float,
         user_id: str | None = None,
+        character: str = "",
     ) -> AsyncIterator[str | ToolCallPart | AgentReply]:
         """Forward one voice message and yield the answer while it is written:
         each piece as a str, each tool call as it starts and ends, then the
@@ -324,6 +325,11 @@ class MiraClient:
             "channel": "voice",
             "stream": True,
         }
+        # The character whose agent handles the turn (docs/spec/characters.md
+        # in miraassist/mira-app); none for Mira, and an older service
+        # ignores it.
+        if character:
+            body["character"] = character
         path = "/v1/conversation"
         # The timeout holds until the first piece and between two pieces, not
         # for the whole answer: a story takes longer than any timeout.
@@ -426,6 +432,28 @@ class MiraClient:
             "notifier": notifier if isinstance(notifier, dict) else None,
             "own_message_hold": _minutes(notifier.get("own_message_hold")) if isinstance(notifier, dict) else None,
         }
+
+    async def characters(self) -> dict[str, Any] | None:
+        """What the options' "Characters" edit (docs/spec/characters.md in
+        miraassist/mira-app, decision 11): Mira's persona and model, the other
+        characters, and the models to choose from. None from a service that
+        has no characters yet."""
+        sections = await self._request("GET", "/v1/ui/config", 10) or {}
+        if "characters" not in sections or "voice_model" not in sections:
+            return None
+        edit = await self._request("GET", "/v1/ui/edit", 10) or {}
+        chars = (sections.get("characters") or {}).get("value") or []
+        return {
+            "persona": str((sections.get("persona") or {}).get("value") or ""),
+            "voice_model": str((sections.get("voice_model") or {}).get("value") or ""),
+            "characters": [c for c in chars if isinstance(c, dict) and c.get("id")],
+            "models": sorted((edit.get("models") or {}).keys()),
+        }
+
+    async def set_sections(self, sections: dict[str, Any]) -> None:
+        """Save settings sections at the service, which checks them first
+        (MiraInvalidConfig)."""
+        await self._request("PUT", "/v1/ui/config", 10, json=sections)
 
     async def set_general(self, changes: dict[str, Any]) -> None:
         """Change the persona and/or the web search switch; the service checks
