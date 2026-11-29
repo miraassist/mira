@@ -114,9 +114,10 @@ async def _form(hass, entry, step):
 
 
 async def test_general_lives_at_the_agent(hass, aioclient_mock, entry):
-    """The general options show the agent's persona and web search switch
-    and send a change back; the entry keeps neither. Unchanged, nothing is
-    sent."""
+    """The general options show the agent's web search switch and send a
+    change back; the entry keeps none of it. Unchanged, nothing is sent. The
+    persona is no longer here, only under "Characters" (docs/spec/
+    characters.md in miraassist/mira-app, decision 11)."""
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
     aioclient_mock.get(
         f"{AGENT_URL}/v1/ui/config",
@@ -130,23 +131,22 @@ async def test_general_lives_at_the_agent(hass, aioclient_mock, entry):
     assert await hass.config_entries.async_setup(entry.entry_id)
     result = await _form(hass, entry, "general")
     keys = {str(k): k for k in result["data_schema"].schema}
-    assert keys["persona"].description == {"suggested_value": "Trocken."}
+    assert "persona" not in keys
     assert keys["web_search"].default() is True
     assert keys["own_message_hold"].default() == 10
-    same = {"timeout": 20, "sidebar": True, "web_search": True, "persona": "Trocken.", "own_message_hold": 10}
+    same = {"timeout": 20, "sidebar": True, "web_search": True, "own_message_hold": 10}
     await hass.config_entries.options.async_configure(result["flow_id"], same)
     assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]
     await hass.async_block_till_done()  # the options update reloads the entry
     result = await _form(hass, entry, "general")
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**same, "web_search": False, "persona": "  Frech.  ", "own_message_hold": 0}
+        result["flow_id"], {**same, "web_search": False, "own_message_hold": 0}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     puts = [c[2] for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]
     # The notifier section goes back whole, only the hold changed.
     assert puts == [
         {
-            "persona": "Frech.",
             "web_search": {"enabled": False},
             "notifier": {"cooldown": "30m", "own_message_hold": "0m"},
         }

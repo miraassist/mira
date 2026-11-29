@@ -764,9 +764,9 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
         if user_input is not None:
             data = dict(user_input)
             changes: dict[str, Any] = {}
-            persona = data.pop(CONF_PERSONA, None)
-            if self._general is not None and persona is not None and persona.strip() != self._general["persona"]:
-                changes["persona"] = persona.strip()
+            # The persona is edited under "Characters" only (docs/spec/
+            # characters.md in miraassist/mira-app, decision 11).
+            data.pop(CONF_PERSONA, None)
             search = data.pop(CONF_WEB_SEARCH, None)
             if self._general is not None and search is not None and search != self._general["web_search"]:
                 changes["web_search"] = search
@@ -805,9 +805,6 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
             )
         if self._general is not None:
             fields[vol.Required(CONF_WEB_SEARCH, default=self._general["web_search"])] = bool
-            fields[vol.Optional(CONF_PERSONA, description={"suggested_value": self._general["persona"]})] = (
-                selector.TextSelector(selector.TextSelectorConfig(multiline=True))
-            )
         return self.async_show_form(
             step_id="general", data_schema=vol.Schema(fields), errors=errors, description_placeholders=placeholders
         )

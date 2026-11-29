@@ -111,23 +111,28 @@ async def test_cr21_the_options_edit_every_character_mira_first(hass, aioclient_
 
 
 async def test_cr23_an_empty_persona_shows_its_starting_text(hass, aioclient_mock, entry):
-    """CR-23: the service's persona is empty: "General" shows its starting
-    text, and leaving it as it is sends nothing."""
+    """CR-23: the service's persona is empty: Mira's section under
+    "Characters" shows its starting text; "General" has no persona."""
     await _setup(hass, aioclient_mock, entry, STATUS)
     start = "Du bist Mira, die Sprachassistentin dieses Haushalts."
     aioclient_mock.get(
         f"{AGENT_URL}/v1/ui/config",
-        json={"persona": {"value": "", "default": start}, "web_search": {"value": {"enabled": True}}},
+        json={
+            "persona": {"value": "", "default": start},
+            "voice_model": {"value": ""},
+            "characters": {"value": []},
+            "web_search": {"value": {"enabled": True}},
+        },
     )
-    aioclient_mock.put(f"{AGENT_URL}/v1/ui/config", json={})
+    aioclient_mock.get(f"{AGENT_URL}/v1/ui/edit", json={"models": {"main": {}}})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "characters"})
+    mira = next(v for k, v in result["data_schema"].schema.items() if str(k) == "Mira")
+    fields = {str(k): k for k in mira.schema.schema}
+    assert fields[FIELD_NAMES["en"]["persona"]].description == {"suggested_value": start}
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "general"})
-    keys = {str(k): k for k in result["data_schema"].schema}
-    assert keys["persona"].description == {"suggested_value": start}
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"timeout": 20, "sidebar": True, "web_search": True, "persona": start}
-    )
-    assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and str(c[1]).endswith("/v1/ui/config")]
+    assert "persona" not in {str(k) for k in result["data_schema"].schema}
 
 
 async def test_cr28_the_options_switch_device_control(hass, aioclient_mock, entry):
