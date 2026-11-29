@@ -129,6 +129,10 @@ wrong action like a tool run twice, a lost result, a false error).
   and the integration each have their own version and release apart; a live change raises the version of the side it
   changes. Each names the oldest version of the other it works with (`MinIntegration`, `MIN_SERVICE`), raised only
   when an older partner would fail, and such a release says so first in its notes.
+- **The integration's release notes are what users see** (the Marketplace on update, the homepage's release line,
+  which takes the first bold item under "New"): released together with the service, they bring the service's news
+  first, for users; then the integration's own, only what a user notices. Internal things (actions updated, an
+  interface for companions, what belongs to a paid companion) stay out.
 - **The guide is updated before a release**: new pages, new skills, screenshots. Part of it is a **cross-check of
   the user-facing documents** against the code, the skills and the specs: the guide in both languages (against each
   other too), README, the HA app's DOCS.md, `mira.example.yaml`, the integration's texts, CONTRIBUTING and
