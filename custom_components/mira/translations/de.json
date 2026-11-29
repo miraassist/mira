@@ -567,6 +567,10 @@
       "title": "Mira kann ihr KI-Modell nicht in die mira.yaml übernehmen",
       "description": "{text}\n\nMira arbeitet mit dem KI-Modell weiter wie bisher, auf Miras Seite lässt es sich aber noch nicht ändern. Mach die Datei mira.yaml beschreibbar und starte Mira dann neu. Die Meldung verschwindet, sobald das Modell in der Datei steht."
     },
+    "picture_problem": {
+      "title": "Mira kann keine Bilder malen",
+      "description": "{text}\n\nRichte in Home Assistant eine KI-Integration ein, die Bilder erzeugen kann, und wähle sie unter Einstellungen → System → KI → Aufgaben zur Bildgenerierung. Die Meldung verschwindet hier, sobald Mira ein Bild gemalt hat."
+    },
     "service_too_old": {
       "title": "Mira-Service aktualisieren",
       "description": "Diese Mira-Integration braucht den Mira-Service in Version {minimum} oder neuer; er läuft mit {service}. Aktualisiere den Mira-Service: Stell das Image seines Containers auf {minimum} oder neuer und starte ihn neu.\n\nDie Meldung verschwindet, sobald der Service neu genug ist."

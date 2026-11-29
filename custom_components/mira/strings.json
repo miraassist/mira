@@ -567,6 +567,10 @@
       "title": "Mira cannot move her AI model into mira.yaml",
       "description": "{text}\n\nMira keeps working with the AI model as before, but it cannot be changed on Mira's page yet. Make the file mira.yaml writable, then restart Mira. The message disappears once the model is in the file."
     },
+    "picture_problem": {
+      "title": "Mira cannot draw pictures",
+      "description": "{text}\n\nSet up an AI integration in Home Assistant that can generate images, then choose it under Settings → System → AI → Image generation tasks. The problem disappears here once Mira has drawn a picture."
+    },
     "service_too_old": {
       "title": "Update the Mira service",
       "description": "This Mira integration needs the Mira service in version {minimum} or newer; it runs {service}. Update the Mira service: set its container's image to {minimum} or newer and start it again.\n\nThis message disappears once the service is new enough."

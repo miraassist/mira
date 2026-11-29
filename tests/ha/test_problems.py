@@ -162,3 +162,27 @@ async def test_MF15_the_integration_shows_the_moving_problem_as_its_own_repair(h
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": []})
     await entry.runtime_data.coordinator.async_refresh()
     assert registry.async_get_issue(DOMAIN, "model_file_main") is None
+
+
+async def test_picture_problem_is_a_repair_of_its_own(hass, aioclient_mock, entry):
+    """Home Assistant without an image generator says so as Mira's pictures,
+    not as a skill (docs/spec/pictures.md in miraassist/mira-app, Errors)."""
+    problem = {
+        "source": "picture",
+        "name": "draw_picture",
+        "text": "Home Assistant hat kein Bild gemalt: No entity_id provided and no preferred entity set",
+    }
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": [problem]}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, "picture_draw_picture")
+    assert issue is not None and issue.translation_key == "picture_problem"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": []})
+    await entry.runtime_data.coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, "picture_draw_picture") is None

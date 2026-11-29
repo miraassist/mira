@@ -58,6 +58,8 @@ def _below(version: Any, minimum: Any) -> bool:
 # "config": mira.yaml cannot be read, Mira runs limited (PA-07).
 # "model_file": the setup's model of before cannot move into mira.yaml
 # (docs/spec/main-in-file.md in miraassist/mira-app, decision 3).
+# "picture": Home Assistant cannot draw Mira's pictures, it has no image
+# generator (docs/spec/pictures.md in miraassist/mira-app, Errors).
 _PROBLEM_KEYS = {
     "skill": "skill_problem",
     "agent": "agent_problem",
@@ -67,6 +69,7 @@ _PROBLEM_KEYS = {
     "registry": "registry_problem",
     "config": "config_problem",
     "model_file": "model_file_problem",
+    "picture": "picture_problem",
 }
 
 
@@ -222,7 +225,9 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for domain, issue_id in list(registry.issues):
             if (
                 domain == DOMAIN
-                and issue_id.startswith(("skill_", "agent_", "hook_", "ha_", "model_", "registry_", "config_"))
+                and issue_id.startswith(
+                    ("skill_", "agent_", "hook_", "ha_", "model_", "registry_", "config_", "picture_")
+                )
                 and issue_id not in wanted
             ):
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
