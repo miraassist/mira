@@ -200,7 +200,7 @@
       },
       "characters": {
         "title": "Characters",
-        "description": "Mira and her characters: expand one to change its personality and model. New characters are added and removed on Mira's page (sidebar → Mira → Setup → Characters). {error}"
+        "description": "Mira and her characters: expand one to change its personality, its model and whether it controls the house. New characters are added and removed on Mira's page (sidebar → Mira → Setup → Characters). {error}"
       }
     },
     "error": {

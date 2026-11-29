@@ -200,7 +200,7 @@
       },
       "characters": {
         "title": "Charaktere",
-        "description": "Mira und ihre Charaktere: Klapp einen auf, um Persönlichkeit und Modell zu ändern. Neue Charaktere legst du auf Miras Seite an und entfernst sie dort (Seitenleiste → Mira → Einrichtung → Charaktere). {error}"
+        "description": "Mira und ihre Charaktere: Klapp einen auf, um Persönlichkeit, Modell und „Haus steuern“ zu ändern. Neue Charaktere legst du auf Miras Seite an und entfernst sie dort (Seitenmenü → Mira → Einrichtung → Charaktere). {error}"
       }
     },
     "error": {
