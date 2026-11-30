@@ -29,6 +29,22 @@ def _minutes(value: Any) -> int | None:
 
 
 @dataclass
+class Draft:
+    """A Telegram turn's part being written, as Telegram's HTML: sent as a
+    draft that grows (docs/spec/telegram-streaming.md in miraassist/mira-app)."""
+
+    html: str
+
+
+@dataclass
+class Part:
+    """A complete part of a long Telegram answer, as Telegram's HTML: sent as
+    a message at once (docs/spec/telegram-streaming.md, decision 4)."""
+
+    html: str
+
+
+@dataclass
 class ToolCallPart:
     """A tool call of the service's turn, as it starts (result None) or ended."""
 
@@ -310,11 +326,15 @@ class MiraClient:
         timeout: float,
         user_id: str | None = None,
         character: str = "",
-    ) -> AsyncIterator[str | ToolCallPart | AgentReply]:
-        """Forward one voice message and yield the answer while it is written:
-        each piece as a str, each tool call as it starts and ends, then the
-        whole answer as an AgentReply (docs/spec/streaming.md). An older service
-        answers whole: then only the AgentReply comes."""
+        channel: str = "voice",
+        person: str = "",
+    ) -> AsyncIterator[str | ToolCallPart | Draft | Part | AgentReply]:
+        """Forward one message and yield the answer while it is written: for
+        voice each piece as a str and each tool call as it starts and ends
+        (docs/spec/streaming.md), for Telegram each Draft and Part
+        (docs/spec/telegram-streaming.md); then the whole answer as an
+        AgentReply. An older service answers whole: then only the AgentReply
+        comes."""
         body = {
             "text": text,
             "conversation_id": conversation_id or "",
@@ -323,9 +343,11 @@ class MiraClient:
             "agent_id": agent_id,
             "extra_system_prompt": extra_system_prompt or "",
             "user_id": user_id or "",
-            "channel": "voice",
+            "channel": channel,
             "stream": True,
         }
+        if person:
+            body["person"] = person
         # The character whose agent handles the turn (docs/spec/characters.md
         # in miraassist/mira-app); none for Mira, and an older service
         # ignores it.
@@ -347,9 +369,22 @@ class MiraClient:
                 async for raw in resp.content:
                     if not (line := raw.strip()):
                         continue
-                    data = json.loads(line)
+                    try:
+                        data = json.loads(line)
+                    except ValueError:
+                        if channel != "telegram":
+                            raise
+                        # A Telegram line that does not parse is skipped: the
+                        # last line brings the whole answer anyway
+                        # (docs/spec/telegram-streaming.md, error paths).
+                        _LOGGER.warning("Mira service sent a line that does not parse; skipped: %.200r", line)
+                        continue
                     if "delta" in data:
                         yield str(data["delta"])
+                    elif "draft" in data:
+                        yield Draft(str(data["draft"]))
+                    elif "part" in data:
+                        yield Part(str(data["part"]))
                     elif call := data.get("tool_call"):
                         yield ToolCallPart(
                             str(call.get("id", "")), str(call.get("name", "")), str(call.get("arguments", ""))
