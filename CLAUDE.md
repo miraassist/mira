@@ -16,12 +16,16 @@ same rules.
 - **Replies to the maintainer in German**; everything in the repository in English (specs, code, comments,
   commits), except the user-facing texts and the guide, which come in German and English, and the skills, which stay
   German.
-- **Try before building, test before handing over.** Before a flow waits for a signal (a state change, a call that
-  returns when done, an event), make the exact call on the test HA and see the signal come in its state history.
-  After building, run the flow end to end yourself (Mira's conversation API with the satellite's device id, the
-  state history, HA's pipeline debug, the log); the maintainer only tests what needs a voice or ears. Every
-  scenario of the flow runs, the interruptions too (wake word, "stop", "cancel", "next", "again", silence, an
-  unknown voice); the handover names which ran and what is left for the maintainer.
+- **Try before building, test in code.** Before a flow waits for a signal (a state change, a call that returns when
+  done, an event), make the exact call on the test HA and see the signal come in its state history: that trial is the
+  only hand-made run, and its result goes into the spec's state table. After building, every check is code, at the one
+  level that proves it: a unit test for what the code does; a coded e2e test (`testha compat`, a Go or pytest test
+  against the test HA) for what only the real Home Assistant shows; an eval scenario (`evals/scenarios`) for what the
+  model decides. What a unit test covers gets no e2e test on top. Nothing is played by hand in the session: no turns
+  sent through the conversation API, no `techo5_fake.say`, no jobs started by hand, no scripts against the test HA.
+  Debugging a failing test may look by hand; it then names what it looked at, and the fix comes with a test. The
+  handover names the tests per level, the scenarios written, and what is left for the maintainer (what needs a voice
+  or ears).
 - **Test against the fake devices.** The fakes in the test HA (`testenv/techo5_fake`,
   [Fake devices](docs/spec/fake-devices.md)) are built for exactly these tests: use them while building. When a test
   needs something a fake cannot do, consider extending the fake (or ask) before building a detour or leaving it
