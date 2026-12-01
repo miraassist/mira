@@ -68,6 +68,13 @@ body:
       description: Only if it is about voice.
       placeholder: "Echo Show 5 with TECHO5 1.6.16, Home Assistant 2026.11.1"
   - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Home Assistant: Settings → Devices & services → Mira → ⋮ → Download diagnostics, then drag the file here.
+        (Or on Mira's page: Help → Diagnostics → Download diagnostics.) It holds no names, addresses or texts.
+  - type: textarea
     id: log
     attributes:
       label: Mira's log

@@ -406,6 +406,11 @@ class MiraClient:
         """Pending message count and quiet mode."""
         return await self._request("GET", "/v1/status", 10)
 
+    async def diagnostics(self) -> dict[str, Any]:
+        """The service's diagnostics file, without personal data; a service
+        before it answers 404 (MiraNotFound)."""
+        return await self._request("GET", "/v1/diagnostics", 30)
+
     async def set_quiet_mode(self, enabled: bool) -> None:
         """Switch the service's quiet mode."""
         await self._request("PUT", "/v1/quiet_mode", 10, json={"enabled": enabled})
