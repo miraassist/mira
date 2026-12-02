@@ -25,7 +25,7 @@ speaking and speaks up on her own when something needs your attention.
   you confirm, and speaks up by herself, in the room you are in. ([Creates an automation](https://www.youtube.com/watch?v=WD0L1nUAwms&list=PLEC8MZZ0-sKU))
 - **She gets things done.** Shopping list, appointments from a letter, your documents, calls; and new devices by voice:
   Zigbee, Matter, a Shelly into your Wi-Fi. ([Shopping list](https://www.youtube.com/watch?v=WpYLW-T7Fns&list=PLEC8MZZ0-sKU), [Zigbee](https://www.youtube.com/watch?v=K1LEZiy7XTM), [Matter](https://www.youtube.com/watch?v=xO_4xwkGXZo))
-- **Skills for more:** quizzes, a vocabulary test, the waste calendar, news, and your own skills as simple files.
+- **Skills for more:** quizzes, a vocabulary test, the waste calendar, news, the week's meals, and your own skills as simple files.
   ([Quiz](https://www.youtube.com/watch?v=JiR1YV6XYMQ&list=PLEC8MZZ0-sKU), [Vocabulary](https://www.youtube.com/watch?v=rbEEmeoojKM&list=PLEC8MZZ0-sKU))
 - **Several characters.** Mira in the kitchen, Billy the singing fish in the living room: each with its own name,
   personality and voice, the same house and memory behind them.
