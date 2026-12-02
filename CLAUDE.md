@@ -143,7 +143,9 @@ wrong action like a tool run twice, a lost result, a false error).
   SECURITY; outdated or missing statements, menu paths and setting names, and the glossary's terms. Findings are
   listed first, then fixed.
 - **`scripts/check.sh` before every push** (Go tests with the scenario check, pytest, hassfest); before a release
-  `scripts/check.sh --release`, which runs every Go test again instead of taking it from the cache.
+  `scripts/check.sh --release`, which runs every Go test again instead of taking it from the cache, and three times
+  without `-race` on two cores as the release job does. **A tag waits for the CI run of the commit it names**: push
+  `main`, wait until that run is green, then tag (mira-app's `docs/spec/tests.md`, rule 10).
 - **Every test run gets a small deadline** (`go test -timeout`): 120 s with `-race` (`scripts/check.sh`, CI) and
   60 s without (release), never Go's default of ten minutes per package. Hunting a hanging test, `-timeout 20s`
   names it in the panic's header after twenty seconds.
