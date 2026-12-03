@@ -19,6 +19,10 @@ speaking and speaks up on her own when something needs your attention.
 
 - **Conversations, not commands.** Mira keeps the thread over several sentences, asks when something is unclear and
   remembers what matters to your household. ([Cooking together](https://www.youtube.com/watch?v=JRhG-fnupO0&list=PLEC8MZZ0-sKU), [chatting in German](https://youtu.be/N-RfuKgBsEs))
+- **Rules that check every action.** A language model can mishear: "turn on the table lamp" once came through as
+  nonsense, and a plain AI assistant would have switched on the whole living room. Before Mira runs anything, fixed
+  rules check the call: whole rooms are never switched without saying what, locks only with a yes, nothing critical
+  after reading the web. You add your own rules in plain words. Home Assistant's own AI pipeline has no such layer.
 - **She knows who is talking.** With voice recognition (optional) your calendar, your reminders and your messages stay yours.
   ([Learns your voice](https://www.youtube.com/watch?v=qiTTKerOOWs&list=PLEC8MZZ0-sKU))
 - **She looks after the house.** "Tell me when the water use is odd": Mira turns it into a Home Assistant automation
