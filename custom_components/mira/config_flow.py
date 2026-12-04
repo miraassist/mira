@@ -24,6 +24,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .access import (
@@ -416,6 +417,23 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
         if ipv6:
             host = f"[{host}]"
         url = f"http://{host}:{discovery_info.port}"
+        return await self._found(agent_id, url, discovery_info.name.split(".")[0], f"{host}:{discovery_info.port}")
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """The Mira app announced itself through the Supervisor, with its host
+        name on the Supervisor's network (docs/spec/app.md in mira-app, Found
+        by Home Assistant)."""
+        config = discovery_info.config
+        agent_id, host, port = config.get("id"), config.get("host"), config.get("port")
+        if not agent_id or not host or not port:
+            _LOGGER.warning("The Mira app announced itself without its id, host or port: %s", config)
+            return self.async_abort(reason="no_id")
+        host = f"{host}:{port}"
+        return await self._found(str(agent_id), f"http://{host}", discovery_info.name, host)
+
+    async def _found(self, agent_id: str, url: str, name: str, host: str) -> ConfigFlowResult:
+        """A service found on the network or through the Supervisor."""
+        ipv6 = url.startswith("http://[")
         await self.async_set_unique_id(agent_id)
         # A known agent keeps the address it has as long as that answers: an
         # agent announces several, and one of them may be gone tomorrow. An
@@ -434,11 +452,7 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
                 self.hass.config_entries.async_update_entry(entry, unique_id=agent_id)
                 return self.async_abort(reason="already_configured")
         self._url = url
-        self.context["title_placeholders"] = {
-            "name": discovery_info.name.split(".")[0],
-            "url": url,
-            "host": f"{host}:{discovery_info.port}",
-        }
+        self.context["title_placeholders"] = {"name": name, "url": url, "host": host}
         try:
             status = await self._client().pairing()
         except MiraError:

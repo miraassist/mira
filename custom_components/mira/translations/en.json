@@ -99,7 +99,7 @@
     },
     "abort": {
       "already_configured": "This Mira is already configured.",
-      "no_id": "Mira did not announce an id; update Mira.",
+      "no_id": "Mira announced herself without her id or address; update Mira.",
       "not_proven": "A Mira announced itself at a new address but could not show it is yours. The address stays as it is.",
       "setup_failed": "Setting up did not work: {error}",
       "connected": "Connected. Mira keeps the connection.",

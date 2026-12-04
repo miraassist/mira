@@ -500,3 +500,54 @@ async def test_su12_the_dialog_ends_on_a_discovered_limited_start(hass, aioclien
     )
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "limited", result
     assert _nothing_done(aioclient_mock)
+
+
+def _from_supervisor(config):
+    from homeassistant.helpers.service_info.hassio import HassioServiceInfo
+
+    return HassioServiceInfo(config=config, name="Mira", slug="1a2b3c4d_mira", uuid="0123456789abcdef")
+
+
+APP_URL = "http://1a2b3c4d-mira:8787"
+APP_CONFIG = {"host": "1a2b3c4d-mira", "port": 8787, "id": AGENT_ID, "addon": "Mira"}
+
+
+async def test_AP05_a_mira_found_by_the_supervisor_is_offered(hass, aioclient_mock):
+    """The app's announcement leads to the dialog of a found Mira, at the
+    app's host name."""
+    aioclient_mock.get(f"{APP_URL}/v1/pair", json={"id": AGENT_ID, "pairs": True, "open": True, "model": ""})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=_from_supervisor(APP_CONFIG)
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "confirm", result
+    assert result["description_placeholders"] == {"url": APP_URL}
+    flow = hass.config_entries.flow.async_get(result["flow_id"])
+    assert flow["context"]["unique_id"] == AGENT_ID
+    assert flow["context"]["title_placeholders"] == {"name": "Mira", "url": APP_URL, "host": "1a2b3c4d-mira:8787"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.MENU and result["step_id"] == "summary", result
+
+
+async def test_AP06_a_known_mira_keeps_her_address_while_it_answers(hass, aioclient_mock):
+    """Set up with localhost: the Supervisor's address does not replace it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=AGENT_ID, data={CONF_URL: "http://localhost:8787", CONF_TOKEN: "t"}
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get("http://localhost:8787/v1/pair", json={"id": AGENT_ID, "pairs": True, "open": False})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=_from_supervisor(APP_CONFIG)
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "already_configured", result
+    assert entry.data[CONF_URL] == "http://localhost:8787"
+
+
+@pytest.mark.parametrize("missing", ["id", "host", "port"])
+async def test_AP07_an_announcement_without_id_host_or_port_ends_the_dialog(hass, aioclient_mock, caplog, missing):
+    config = {k: v for k, v in APP_CONFIG.items() if k != missing}
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=_from_supervisor(config)
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "no_id", result
+    assert "without its id, host or port" in caplog.text and str(config) in caplog.text
+    assert not aioclient_mock.mock_calls

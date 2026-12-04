@@ -51,8 +51,8 @@ speaking and speaks up on her own when something needs your attention.
    or with Docker: see [Install the Mira service](https://github.com/miraassist/mira-app#install-the-mira-service).
    Installed the app from this address before? It moved: see
    [Moving the app](https://github.com/miraassist/mira-app#moving-the-app).
-3. **Set it up:** Settings → Devices & services → **Mira** under **Discovered** → **Add** (with the app: Add
-   integration → Mira, address `http://localhost:8787`). Choose the AI model and the
+3. **Set it up:** Settings → Devices & services → **Mira** under **Discovered** → **Add** (not there? Add
+   integration → Mira, with the app the address `http://localhost:8787`). Choose the AI model and the
    assistants Mira answers in, paste a long-lived token of an administrator. Done.
 
 More: [Installing Mira in detail](https://github.com/miraassist/mira-app/blob/main/docs/install.md) ·
