@@ -459,6 +459,26 @@
     }
   },
   "issues": {
+    "urgent_call_no_contact": {
+      "title": "Mira cannot phone {name} for urgent messages",
+      "description": "For an urgent message Mira phones {name}, but there is no contact named “{name}” in the FRITZ!Box's phone book.\n\nAdd a contact with that name there. The message disappears here once Mira finds it."
+    },
+    "urgent_call_several": {
+      "title": "Mira cannot phone {name} for urgent messages",
+      "description": "For an urgent message Mira phones {name}, but several contacts in the FRITZ!Box's phone book fit: {names}.\n\nName them so that only one fits. The message disappears here once Mira finds exactly one."
+    },
+    "urgent_call_no_number": {
+      "title": "Mira cannot phone {name} for urgent messages",
+      "description": "For an urgent message Mira phones {name}, but the contact “{contact}” in the FRITZ!Box's phone book has no number that can be called.\n\nAdd a phone number to the contact. The message disappears here once Mira finds it."
+    },
+    "urgent_call_problem": {
+      "title": "Mira cannot phone {name} for urgent messages",
+      "description": "{text}"
+    },
+    "mira_problem": {
+      "title": "Mira reports a problem: {name}",
+      "description": "{text}\n\nMira's log may say more. An update of the Mira integration shows this message in full."
+    },
     "skill_problem": {
       "title": "The skill {name} is not running",
       "description": "Mira started without it. {text}\n\nCheck the skill's settings on Mira's page (Capabilities → Skills) or its entry under skills in mira.yaml. The problem disappears here once Mira has been restarted and the skill starts."

@@ -459,6 +459,26 @@
     }
   },
   "issues": {
+    "urgent_call_no_contact": {
+      "title": "Mira kann {name} bei dringenden Nachrichten nicht anrufen",
+      "description": "Bei einer dringenden Nachricht ruft Mira {name} an, doch im Telefonbuch der FRITZ!Box steht kein Kontakt „{name}“.\n\nLege dort einen Kontakt mit diesem Namen an. Die Meldung verschwindet hier, sobald Mira ihn findet."
+    },
+    "urgent_call_several": {
+      "title": "Mira kann {name} bei dringenden Nachrichten nicht anrufen",
+      "description": "Bei einer dringenden Nachricht ruft Mira {name} an, doch im Telefonbuch der FRITZ!Box passen mehrere Kontakte: {names}.\n\nBenenne sie so, dass nur einer passt. Die Meldung verschwindet hier, sobald Mira genau einen findet."
+    },
+    "urgent_call_no_number": {
+      "title": "Mira kann {name} bei dringenden Nachrichten nicht anrufen",
+      "description": "Bei einer dringenden Nachricht ruft Mira {name} an, doch der Kontakt „{contact}“ im Telefonbuch der FRITZ!Box hat keine Nummer, die man anrufen kann.\n\nTrage beim Kontakt eine Telefonnummer ein. Die Meldung verschwindet hier, sobald Mira sie findet."
+    },
+    "urgent_call_problem": {
+      "title": "Mira kann {name} bei dringenden Nachrichten nicht anrufen",
+      "description": "{text}"
+    },
+    "mira_problem": {
+      "title": "Mira meldet ein Problem: {name}",
+      "description": "{text}\n\nMiras Protokoll sagt vielleicht mehr. Nach einem Update der Mira-Integration erscheint diese Meldung vollständig."
+    },
     "skill_problem": {
       "title": "Der Skill {name} läuft nicht",
       "description": "Mira ist ohne ihn gestartet. {text}\n\nPrüf die Einstellungen des Skills auf Miras Seite (Fähigkeiten → Skills) oder seinen Eintrag unter skills in der mira.yaml. Die Meldung verschwindet hier, sobald Mira neu gestartet wurde und der Skill läuft."

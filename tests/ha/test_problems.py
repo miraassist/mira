@@ -186,3 +186,89 @@ async def test_picture_problem_is_a_repair_of_its_own(hass, aioclient_mock, entr
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": []})
     await entry.runtime_data.coordinator.async_refresh()
     assert registry.async_get_issue(DOMAIN, "picture_draw_picture") is None
+
+
+def _status(*problems):
+    return {"pending_messages": 0, "quiet_mode": False, "problems": list(problems)}
+
+
+URGENT = {
+    "source": "urgent_call",
+    "name": "Elke",
+    "text": "Bei einer dringenden Nachricht ruft Mira an, doch für „Elke“ steht kein Kontakt im Telefonbuch der FRITZ!Box.",
+    "kind": "no_contact",
+}
+
+
+async def test_UC11_the_repair_of_an_urgent_call_is_written_in_the_users_language(hass, aioclient_mock, entry):
+    """Its own title and text from the translations, not the skill's, and
+    not the service's sentence in Mira's language."""
+    several = {"source": "urgent_call", "name": "Anna", "text": "…", "kind": "several", "args": {"names": "A, B"}}
+    number = {"source": "urgent_call", "name": "Ben", "text": "…", "kind": "no_number", "args": {"contact": "Ben B"}}
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status(URGENT, several, number))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    for issue_id, key, placeholders in [
+        ("urgent_call_Elke", "urgent_call_no_contact", {"name": "Elke"}),
+        ("urgent_call_Anna", "urgent_call_several", {"name": "Anna", "names": "A, B"}),
+        ("urgent_call_Ben", "urgent_call_no_number", {"name": "Ben", "contact": "Ben B"}),
+    ]:
+        issue = registry.async_get_issue(DOMAIN, issue_id)
+        assert issue is not None, issue_id
+        assert issue.translation_key == key
+        assert issue.translation_placeholders == placeholders
+
+
+async def test_UC11_an_urgent_call_without_its_words_keeps_its_own_title(hass, aioclient_mock, entry, caplog):
+    """An older service sends no kind: the urgent call's title with its
+    text, quietly; a case without the words it needs is named in the log."""
+    older = {k: v for k, v in URGENT.items() if k != "kind"}
+    broken = {"source": "urgent_call", "name": "Anna", "text": "…", "kind": "several"}
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status(older, broken))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, "urgent_call_Elke")
+    assert issue.translation_key == "urgent_call_problem"
+    assert issue.translation_placeholders == {"name": "Elke", "text": URGENT["text"]}
+    assert registry.async_get_issue(DOMAIN, "urgent_call_Anna").translation_key == "urgent_call_problem"
+    assert "unknown urgent call of the kind 'several'" in caplog.text
+    assert "kind ''" not in caplog.text
+
+
+async def test_UC12_the_repair_of_an_urgent_call_goes_away_when_it_is_fixed(hass, aioclient_mock, entry):
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status(URGENT))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, "urgent_call_Elke") is not None
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status())
+    await entry.runtime_data.coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, "urgent_call_Elke") is None
+
+
+async def test_UC13_an_unknown_source_is_shown_neutrally(hass, aioclient_mock, entry, caplog):
+    """Never another kind's title; a warning names the source, once; gone
+    with the problem."""
+    newer = {"source": "doorbell", "name": "Tür", "text": "Die Klingel antwortet nicht."}
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status(newer))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, "problem_doorbell_Tür")
+    assert issue.translation_key == "mira_problem"
+    assert issue.translation_placeholders == {"name": "Tür", "text": newer["text"]}
+    assert caplog.text.count("unknown source 'doorbell'") == 1
+    await entry.runtime_data.coordinator.async_refresh()
+    assert caplog.text.count("unknown source 'doorbell'") == 1
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status())
+    await entry.runtime_data.coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, "problem_doorbell_Tür") is None

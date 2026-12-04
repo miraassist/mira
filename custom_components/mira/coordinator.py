@@ -71,6 +71,43 @@ _PROBLEM_KEYS = {
     "model_file": "model_file_problem",
     "picture": "picture_problem",
 }
+# "urgent_call": a person Mira cannot phone for an urgent message
+# (docs/spec/urgent-calls.md in miraassist/mira-app, The repair): its case in
+# "kind", the words it names in "args", written here in the user's language.
+# The words each case needs besides the person's name.
+_URGENT_KINDS = {"no_contact": (), "several": ("names",), "no_number": ("contact",)}
+# The prefixes of the repairs made from problems, for taking them away.
+_PROBLEM_PREFIXES = (
+    "skill_",
+    "agent_",
+    "hook_",
+    "ha_",
+    "model_",
+    "registry_",
+    "config_",
+    "picture_",
+    "urgent_call_",
+    "problem_",
+)
+
+
+def _repair(problem: dict[str, Any]) -> tuple[str, str, dict[str, str], str]:
+    """The repair of a problem: its id, its translation, its placeholders,
+    and what it did not know ("" when it knew everything)."""
+    source = str(problem.get("source", "skill"))
+    name = str(problem["name"])
+    text = {"name": name, "text": str(problem.get("text", ""))}
+    if source == "urgent_call":
+        kind = str(problem.get("kind", ""))
+        args = problem.get("args") if isinstance(problem.get("args"), dict) else {}
+        needs = _URGENT_KINDS.get(kind)
+        if needs is not None and all(args.get(k) for k in needs):
+            return f"urgent_call_{name}", f"urgent_call_{kind}", {"name": name} | {k: str(args[k]) for k in needs}, ""
+        unknown = f"urgent call of the kind {kind!r} with {args}" if kind else ""
+        return f"urgent_call_{name}", "urgent_call_problem", text, unknown
+    if source in _PROBLEM_KEYS:
+        return f"{source}_{name}", _PROBLEM_KEYS[source], text, ""
+    return f"problem_{source}_{name}", "mira_problem", text, f"source {source!r}"
 
 
 class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -217,29 +254,28 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         agent described in YAML that does not fit) is a repair in Home
         Assistant, in the words the service logged. A problem that is gone is
         taken away again."""
-        wanted: dict[str, dict[str, Any]] = {}
+        wanted: dict[str, tuple[str, dict[str, str], str]] = {}
         for problem in problems:
             if isinstance(problem, dict) and problem.get("name"):
-                wanted[f"{problem.get('source', 'skill')}_{problem['name']}"] = problem
+                issue_id, key, placeholders, unknown = _repair(problem)
+                wanted[issue_id] = (key, placeholders, unknown)
         registry = ir.async_get(self.hass)
         for domain, issue_id in list(registry.issues):
-            if (
-                domain == DOMAIN
-                and issue_id.startswith(
-                    ("skill_", "agent_", "hook_", "ha_", "model_", "registry_", "config_", "picture_")
-                )
-                and issue_id not in wanted
-            ):
+            if domain == DOMAIN and issue_id.startswith(_PROBLEM_PREFIXES) and issue_id not in wanted:
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-        for issue_id, problem in wanted.items():
+        for issue_id, (key, placeholders, unknown) in wanted.items():
+            if unknown and registry.async_get_issue(DOMAIN, issue_id) is None:
+                _LOGGER.warning(
+                    "Mira reports a problem of an unknown %s; shown with Mira's own words: %s", unknown, placeholders
+                )
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
                 issue_id,
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
-                translation_key=_PROBLEM_KEYS.get(str(problem.get("source")), "skill_problem"),
-                translation_placeholders={"name": str(problem["name"]), "text": str(problem.get("text", ""))},
+                translation_key=key,
+                translation_placeholders=placeholders,
             )
 
     async def _sync(self, status: dict[str, Any]) -> None:
