@@ -580,8 +580,8 @@
       }
     },
     "model_problem": {
-      "title": "Mira's AI model {name} does not answer",
-      "description": "{text}\n\nCheck the model on Mira's page under Models: its key and its address. The message disappears here once the model answers again."
+      "title": "Mira's AI model {name} has a problem",
+      "description": "{text}\n\nCheck the model on Mira's page under Models. The message disappears here once the model answers again."
     },
     "model_file_problem": {
       "title": "Mira cannot move her AI model into mira.yaml",

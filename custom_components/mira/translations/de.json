@@ -580,8 +580,8 @@
       }
     },
     "model_problem": {
-      "title": "Miras KI-Modell {name} antwortet nicht",
-      "description": "{text}\n\nPrüfe das Modell auf Miras Seite unter Modelle: seinen Schlüssel und seine Adresse. Die Meldung verschwindet hier, sobald das Modell wieder antwortet."
+      "title": "Miras KI-Modell {name} hat ein Problem",
+      "description": "{text}\n\nPrüfe das Modell auf Miras Seite unter Modelle. Die Meldung verschwindet hier, sobald das Modell wieder antwortet."
     },
     "model_file_problem": {
       "title": "Mira kann ihr KI-Modell nicht in die mira.yaml übernehmen",
