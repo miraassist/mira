@@ -33,8 +33,9 @@ speaking and speaks up on her own when something needs your attention.
   ([Quiz](https://www.youtube.com/watch?v=JiR1YV6XYMQ&list=PLEC8MZZ0-sKU), [Vocabulary](https://www.youtube.com/watch?v=rbEEmeoojKM&list=PLEC8MZZ0-sKU))
 - **Several characters.** Mira in the kitchen, Billy the singing fish in the living room: each with its own name,
   personality and voice, the same house and memory behind them.
-- **Your AI, your choice.** OpenAI, Google Gemini, OpenRouter, Mistral, Anthropic, or a server of your own. Locks and
-  alarm panels switch only after your yes, enforced in code.
+- **Your AI, your choice.** OpenAI, Google Gemini, OpenRouter, Mistral, Anthropic, or a server of your own; which
+  models work best, the [eval results](https://github.com/miraassist/mira-app/blob/main/evals/README.md) show. Locks
+  and alarm panels switch only after your yes, enforced in code.
 
 ## What you need
 

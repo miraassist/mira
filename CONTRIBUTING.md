@@ -9,9 +9,10 @@ Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 1. Update first: only the latest release gets fixes.
 2. Look in the guide ([Deutsch](https://github.com/miraassist/mira-app/blob/main/docs/guide/de.md) · [English](https://github.com/miraassist/mira-app/blob/main/docs/guide/en.md)) and under Settings → System →
    **Repairs** in Home Assistant; many problems explain themselves there.
-3. Open an issue with the form **Bug report**. What helps most: the exact sentence you said or wrote, what Mira
-   answered or did, and the lines of Mira's log from that moment (for the Home Assistant app: Settings → Apps → Mira →
-   **Log**).
+3. Open an issue with the form **Bug report**. What helps most: the diagnostics file (Settings → Devices & services →
+   Mira → ⋮ → **Download diagnostics**; it holds no names, addresses or texts), the exact sentence you said or wrote,
+   what Mira answered or did, and the lines of Mira's log from that moment (for the Home Assistant app: Settings →
+   Apps → Mira → **Log**).
 
 Before you post a log, remove what belongs to your home: tokens, addresses, names of people and places.
 
