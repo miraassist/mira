@@ -62,6 +62,9 @@ SEND_MESSAGE_SCHEMA = vol.Schema(
     }
 )
 
+SERVICE_ACK_MESSAGE = "ack_message"
+ACK_MESSAGE_SCHEMA = vol.Schema({vol.Required("message_id"): cv.string})
+
 
 SERVICE_ASSESS = "assess"
 SERVICE_DECIDE = "decide"
@@ -168,6 +171,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         schema=SEND_MESSAGE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
+
+    async def ack_message(call: ServiceCall) -> None:
+        """An automation marks a message done, e.g. an urgent one after its own
+        call or SMS (docs/spec/urgent-calls.md, decision 14). Not tried again:
+        the automation's trace shows the error."""
+        entry = loaded()
+        message_id = call.data["message_id"]
+        try:
+            await entry.runtime_data.client.ack_message(message_id)
+        except MiraNotFound as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="ack_unknown_message",
+                translation_placeholders={"message_id": message_id},
+            ) from err
+        except MiraError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="ack_failed", translation_placeholders={"error": str(err)}
+            ) from err
+        await entry.runtime_data.coordinator.async_request_refresh()
+
+    hass.services.async_register(DOMAIN, SERVICE_ACK_MESSAGE, ack_message, schema=ACK_MESSAGE_SCHEMA)
 
     async def check(call: ServiceCall) -> ServiceResponse:
         """A watch group checked once by the service; an older service has

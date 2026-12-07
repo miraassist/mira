@@ -441,6 +441,16 @@
           "description": "Einen Eintrag für den Empfänger, wenn etwas offen ist (Standard an)."
         }
       }
+    },
+    "ack_message": {
+      "name": "Nachricht quittieren",
+      "description": "Markiert eine Nachricht von Mira als erledigt, wie auf Miras Seite; bei einer dringenden Nachricht ruft Mira dann niemanden mehr an. Für Automationen, die auf eine dringende Nachricht reagieren, etwa nach einem Anruf oder einer SMS.",
+      "fields": {
+        "message_id": {
+          "name": "Nachricht",
+          "description": "Die ID der Nachricht, etwa aus dem Ereignis mira_urgent_unacknowledged."
+        }
+      }
     }
   },
   "selector": {
@@ -616,6 +626,12 @@
     },
     "skill_failed": {
       "message": "Mira konnte {skill} nicht starten: {error}"
+    },
+    "ack_unknown_message": {
+      "message": "Mira kennt keine Nachricht mit der ID {message_id}."
+    },
+    "ack_failed": {
+      "message": "Mira konnte die Nachricht nicht quittieren: {error}"
     }
   }
 }

@@ -40,6 +40,14 @@ send_message:
       selector:
         text:
 
+ack_message:
+  fields:
+    message_id:
+      required: true
+      example: "{{ trigger.event.data.message_id }}"
+      selector:
+        text:
+
 assess:
   fields:
     goal:

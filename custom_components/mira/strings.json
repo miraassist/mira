@@ -441,6 +441,16 @@
           "description": "Put an entry for the receiver when something is open (default on)."
         }
       }
+    },
+    "ack_message": {
+      "name": "Acknowledge message",
+      "description": "Marks a message of Mira as done, as on Mira's page; for an urgent message Mira then calls nobody more. For automations that react to an urgent message, e.g. after a call or a text message.",
+      "fields": {
+        "message_id": {
+          "name": "Message",
+          "description": "The message's id, e.g. from the event mira_urgent_unacknowledged."
+        }
+      }
     }
   },
   "selector": {
@@ -616,6 +626,12 @@
     },
     "skill_failed": {
       "message": "Mira could not start {skill}: {error}"
+    },
+    "ack_unknown_message": {
+      "message": "Mira knows no message with the id {message_id}."
+    },
+    "ack_failed": {
+      "message": "Mira could not acknowledge the message: {error}"
     }
   }
 }

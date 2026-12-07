@@ -419,6 +419,12 @@ class MiraClient:
         """Queue a message; the service decides when and where it is delivered."""
         return await self._request("POST", "/v1/messages", 10, json=message)
 
+    async def ack_message(self, message_id: str) -> None:
+        """Acknowledge a message, as Mira's page does with the service's token
+        (docs/spec/urgent-calls.md, decision 14); 404 (MiraNotFound) when the
+        service knows no message with this id."""
+        await self._request("POST", f"/v1/ui/messages/{quote(message_id, safe='')}/ack", 10)
+
     async def assess(self, request: dict[str, Any]) -> dict[str, Any]:
         """Let the service judge an observation and queue a message if it is worth one."""
         return await self._request("POST", "/v1/assess", 60, json=request)
