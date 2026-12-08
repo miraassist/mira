@@ -160,6 +160,7 @@ async def test_HD38_removing_mira_revokes_nothing(hass, aioclient_mock, entry, h
     refresh, _ = await admin_token(hass, hass_owner_user)
     await _with_token(hass, aioclient_mock, entry, refresh.id)
     aioclient_mock.delete(f"{AGENT_URL}/v1/ui/ha", json={})
+    aioclient_mock.post(f"{AGENT_URL}/v1/cleanup", json={"automations": 0, "scripts": 0, "blueprints": 0})
     aioclient_mock.post(f"{AGENT_URL}/v1/unpair", json={})
     await async_remove_entry(hass, entry)
     assert hass.auth.async_get_refresh_token(refresh.id) is not None

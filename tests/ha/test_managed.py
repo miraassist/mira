@@ -414,6 +414,7 @@ async def test_discovery_without_id(hass):
 async def test_removing_the_entry_hands_config_back(hass, aioclient_mock, entry):
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
     aioclient_mock.delete(f"{AGENT_URL}/v1/ui/ha", json={"managed": False})
+    aioclient_mock.post(f"{AGENT_URL}/v1/cleanup", json={"automations": 0, "scripts": 0, "blueprints": 0})
     aioclient_mock.post(f"{AGENT_URL}/v1/unpair", json={"status": "restarting"})
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.config_entries.async_remove(entry.entry_id)
@@ -429,6 +430,7 @@ async def test_an_agent_that_did_not_let_go_leaves_its_token(hass, aioclient_moc
     and is kept for adding Mira again."""
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
     aioclient_mock.delete(f"{AGENT_URL}/v1/ui/ha", json={"managed": False})
+    aioclient_mock.post(f"{AGENT_URL}/v1/cleanup", exc=aiohttp.ClientConnectionError())
     aioclient_mock.post(f"{AGENT_URL}/v1/unpair", exc=aiohttp.ClientConnectionError())
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.config_entries.async_remove(entry.entry_id)

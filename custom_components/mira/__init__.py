@@ -36,7 +36,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import MiraCoordinator
-from .labels import ensure_labels
+from .labels import ensure_labels, remove_labels
 from .mail import async_setup_mail
 from .managed import async_config, clear_area_repairs, ensure_primaries, import_settings, sync_area_repairs
 from .panel import async_register_panel, async_register_views, async_remove_panel
@@ -398,11 +398,33 @@ async def _use_in_assistants(hass: HomeAssistant, entry: MiraConfigEntry) -> Non
     )
 
 
+async def _clean_up(client: MiraClient) -> None:
+    """The service deletes its automations, skill scripts and blueprints
+    before it lets go (docs/spec/removal.md); what it could not, and a
+    service that could not, is warned about, and removing goes on."""
+    try:
+        done = await client.cleanup()
+    except MiraError as err:
+        _LOGGER.warning("Mira's automations, scripts and blueprints stay in Home Assistant: %s", err)
+        return
+    _LOGGER.info(
+        "Mira cleaned up: %s automations, %s scripts, %s blueprints deleted",
+        done.get("automations", 0),
+        done.get("scripts", 0),
+        done.get("blueprints", 0),
+    )
+    for path in done.get("kept") or []:
+        _LOGGER.warning("Mira's blueprint %s stays: an automation that is not Mira's uses it", path)
+    for failed in done.get("failed") or []:
+        _LOGGER.warning("Mira could not clean up %s", failed)
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> None:
     """Hand persons and rooms back to the service's web UI, and the assistants
-    back to Home Assistant's own agent. The token an admin gave Mira stays:
-    it is the admin's, removed in their profile (docs/spec/hacs-default.md,
-    4). A service that was paired lets go as well. This Home Assistant
+    back to Home Assistant's own agent; the service deletes its automations,
+    scripts and blueprints, and Mira's labels go (docs/spec/removal.md). The
+    token an admin gave Mira stays: it is the admin's, removed in their
+    profile (docs/spec/hacs-default.md, 4). A service that was paired lets go as well. This Home Assistant
     keeps the token, to pair again without a code: as proof after the
     service let go, or as it is if the service was away and never did."""
     await hand_back(hass, entry.data.get(CONF_PIPELINE_AGENT), entry.data.get(CONF_PIPELINES_BEFORE) or {})
@@ -411,12 +433,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> Non
         await client.release_managed_config()
     except MiraError as err:
         _LOGGER.warning("The service still thinks Home Assistant manages its persons and rooms: %s", err)
+    await _clean_up(client)
     try:
         await client.unpair()
     except MiraError as err:
         # A service with its token in mira.yaml, or one that is down: the
         # token kept below still holds then.
         _LOGGER.debug("The service did not let go: %s", err)
+    remove_labels(hass)
     if entry.unique_id:
         await keep_rejoin(hass, entry.unique_id, entry.data[CONF_TOKEN])
 

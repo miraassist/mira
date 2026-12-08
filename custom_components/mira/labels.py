@@ -107,3 +107,14 @@ def ensure_label(hass: HomeAssistant, label_id: str) -> lr.LabelEntry:
 def ensure_labels(hass: HomeAssistant) -> None:
     for label_id in _LABELS:
         ensure_label(hass, label_id)
+
+
+@callback
+def remove_labels(hass: HomeAssistant) -> None:
+    """Mira's labels go when she is removed (docs/spec/removal.md); Home
+    Assistant takes each off whatever carries it. One the user deleted
+    already is skipped."""
+    labels = lr.async_get(hass)
+    for label_id in _LABELS:
+        if labels.async_get_label(label_id) is not None:
+            labels.async_delete(label_id)

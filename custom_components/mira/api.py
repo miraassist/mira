@@ -210,6 +210,12 @@ class MiraClient:
         body = await self._request("POST", "/v1/setup/models", 20, json={"base_url": base_url, "api_key": api_key})
         return list(body.get("models") or [])
 
+    async def cleanup(self) -> dict[str, Any]:
+        """The service deletes its automations, skill scripts and blueprints
+        in Home Assistant (docs/spec/removal.md); bounded at 120 s, as it
+        grows with the automations. A service before it: MiraNotFound."""
+        return await self._request("POST", "/v1/cleanup", 120)
+
     async def unpair(self) -> None:
         """Home Assistant lets go of the service: it makes a new token and
         waits to be paired again."""
