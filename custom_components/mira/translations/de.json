@@ -602,8 +602,8 @@
       "description": "{text}\n\nRichte in Home Assistant eine KI-Integration ein, die Bilder erzeugen kann, und wähle sie unter Einstellungen → System → KI → Aufgaben zur Bildgenerierung. Die Meldung verschwindet hier, sobald Mira ein Bild gemalt hat."
     },
     "routines_problem": {
-      "title": "Mira erkennt Routinen nur an wenigen Tagen",
-      "description": "{text}\n\nMira erkennt Routinen aus dem Verlauf von Home Assistant. Die Meldung verschwindet hier nach der nächsten Nacht, in der Home Assistant drei Wochen davon aufhebt."
+      "title": "Zu wenig Verlauf für Routinen",
+      "description": "{text}\n\nMira erkennt Routinen aus dem Verlauf von Home Assistant. Nachdem du die Einstellung erhöht hast, braucht Home Assistant drei Wochen, um so viel Verlauf zu sammeln; danach verschwindet die Meldung von selbst."
     },
     "service_too_old": {
       "title": "Mira-Service aktualisieren",
