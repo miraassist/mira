@@ -40,7 +40,7 @@ speaking and speaks up on her own when something needs your attention.
 
 ## What you need
 
-- Home Assistant 2026.10 or newer with an Assist voice satellite (or Telegram).
+- Home Assistant 2026.11 or newer with an Assist voice satellite (or Telegram).
 - **The Mira service:** the Mira app on Home Assistant OS, or a Docker container in your home network.
 - A key for an AI provider, or an AI server of your own.
 

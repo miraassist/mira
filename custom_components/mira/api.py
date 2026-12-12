@@ -444,6 +444,13 @@ class MiraClient:
         """Ask the service a yes/no question about the house; no message."""
         return await self._request("POST", "/v1/decide", 60, json=request)
 
+    async def evaluate(self, task: dict[str, Any]) -> dict[str, Any]:
+        """ai_task.evaluate on one of Mira's decision models
+        (docs/spec/decision-models.md in miraassist/mira-app): the service
+        asks the model and answers in Home Assistant's form. The bound covers
+        the service's own request to the model with its pictures."""
+        return await self._request("POST", "/v1/evaluate", 120, json=task)
+
     async def agent(self, request: dict[str, Any]) -> dict[str, Any]:
         """Call an agent: synchronously the request waits for the run, up to
         its timeout; asynchronously it returns the call id at once."""
