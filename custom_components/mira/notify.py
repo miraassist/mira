@@ -15,6 +15,7 @@ from . import MiraConfigEntry
 from .api import MiraError
 from .entity import device_info
 from .managed import all_persons, entity_name, person_key
+from .signing import for_context
 
 HOUSE = "house"
 
@@ -48,7 +49,7 @@ class MiraNotify(NotifyEntity):
         text = f"{title}: {message}" if title else message
         try:
             await self._entry.runtime_data.client.send_message(
-                {"text": text, "receiver": self._receiver, "importance": 1}
+                {"text": text, "receiver": self._receiver, "importance": 1}, on_behalf=for_context(self._context)
             )
         except MiraError as err:
             raise HomeAssistantError(f"Mira did not take the message: {err}") from err

@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import MiraConfigEntry
 from .api import MiraError
 from .entity import MiraEntity
+from .signing import for_context
 
 
 async def async_setup_entry(
@@ -27,6 +28,6 @@ class CompactProfileButton(MiraEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         try:
-            await self.coordinator.client.compact_profile()
+            await self.coordinator.client.compact_profile(on_behalf=for_context(self._context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira could not compact the profile: {err}") from err

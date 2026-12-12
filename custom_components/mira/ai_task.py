@@ -38,6 +38,7 @@ from . import MiraConfigEntry
 from .api import MiraError
 from .coordinator import MiraCoordinator
 from .entity import MiraEntity
+from .signing import for_context
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -155,7 +156,7 @@ class DecisionModelEntity(MiraEntity, AITaskEntity):
         if pictures:
             body["pictures"] = pictures
         try:
-            data = await self.coordinator.client.evaluate(body)
+            data = await self.coordinator.client.evaluate(body, on_behalf=for_context(self._context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira's decision model {self.model_name} did not answer: {err}") from err
         answers = data.get("answers") if isinstance(data, dict) else None
@@ -202,7 +203,7 @@ class GenerationModelEntity(MiraEntity, AITaskEntity):
                 task.structure, custom_serializer=llm.selector_serializer, openapi_version="3.1.0"
             )
         try:
-            data = await self.coordinator.client.generate(body)
+            data = await self.coordinator.client.generate(body, on_behalf=for_context(self._context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira's model {self.model_name} did not answer: {err}") from err
         if not isinstance(data, dict) or "data" not in data:

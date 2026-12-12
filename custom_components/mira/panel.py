@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from typing import Any
 
 import aiohttp
 from aiohttp import web
@@ -45,6 +46,7 @@ from .managed import (
     save_settings,
 )
 from .oauth import MiraOAuthStartView, MiraOAuthView
+from .signing import FOR_INTEGRATION, HEADER_CALL, entry_signer
 
 PANEL_URL_PATH = "mira"
 PANEL_ICON = "mdi:face-woman-shimmer"
@@ -129,6 +131,14 @@ def async_remove_panel(hass: HomeAssistant) -> None:
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
 
 
+def _loaded_entry(hass: HomeAssistant) -> Any:
+    """The loaded config entry, or None."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry
+    return None
+
+
 def _agent(hass: HomeAssistant) -> tuple[str, str] | None:
     """The loaded entry's agent URL and token."""
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -152,6 +162,13 @@ async def _forward(
         headers["Authorization"] = f"Bearer {token}"
     headers.update(extra or {})
     body = await request.read() if request.can_read_body else None
+    if with_token and (entry := _loaded_entry(hass)) is not None:
+        # The page's call, signed for the Home Assistant user who makes it
+        # (mira-app docs/spec/permissions.md); the headers go along until
+        # the service reads the user from the JWT.
+        user = request.get("hass_user")
+        on_behalf = {"user": user.id} if user is not None else FOR_INTEGRATION
+        headers[HEADER_CALL] = entry_signer(hass, entry).jwt(request.method, "/" + path, body or b"", on_behalf)
     # The service may be restarting just now (an update, a container restart):
     # wait a moment for it rather than showing a connection error. Only a
     # connection that was never made is tried again, so nothing runs twice.

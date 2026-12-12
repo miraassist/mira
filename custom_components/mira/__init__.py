@@ -40,6 +40,7 @@ from .labels import ensure_labels, remove_labels
 from .mail import async_setup_mail
 from .managed import async_config, clear_area_repairs, ensure_primaries, import_settings, sync_area_repairs
 from .panel import async_register_panel, async_register_views, async_remove_panel
+from .signing import entry_signer, for_context
 from .telegram import async_setup_telegram
 
 _LOGGER = logging.getLogger(__name__)
@@ -146,7 +147,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def send_message(call: ServiceCall) -> ServiceResponse:
         entry = loaded()
         try:
-            result = await entry.runtime_data.client.send_message(dict(call.data))
+            result = await entry.runtime_data.client.send_message(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira did not accept the message: {err}") from err
         await entry.runtime_data.coordinator.async_request_refresh()
@@ -157,7 +158,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         it, says it: importance, wording and delivery are the service's."""
         entry = loaded()
         try:
-            result = await entry.runtime_data.client.assess(dict(call.data))
+            result = await entry.runtime_data.client.assess(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira could not assess: {err}") from err
         await entry.runtime_data.coordinator.async_request_refresh()
@@ -167,7 +168,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         """A yes/no answer from Mira, for the automation to act on
         (response_variable plus a template condition). No message."""
         try:
-            return await loaded().runtime_data.client.decide(dict(call.data))
+            return await loaded().runtime_data.client.decide(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira could not decide: {err}") from err
 
@@ -186,7 +187,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         entry = loaded()
         message_id = call.data["message_id"]
         try:
-            await entry.runtime_data.client.ack_message(message_id)
+            await entry.runtime_data.client.ack_message(message_id, on_behalf=for_context(call.context))
         except MiraNotFound as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -207,7 +208,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         automation's trace shows the error (docs/spec/group-watch.md)."""
         entry = loaded()
         try:
-            result = await entry.runtime_data.client.check(dict(call.data))
+            result = await entry.runtime_data.client.check(dict(call.data), on_behalf=for_context(call.context))
         except MiraNotFound as err:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="check_needs_update") from err
         except MiraError as err:
@@ -235,7 +236,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> bool:
     """Set up Mira from a config entry."""
-    client = MiraClient(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_TOKEN])
+    client = MiraClient(
+        async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_TOKEN], entry_signer(hass, entry)
+    )
     health = await _adopt(hass, entry, client)
     # The device shows the running integration code's version (VERSION; new
     # code needs a restart of Home Assistant, a reload is not enough) and
@@ -435,7 +438,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> Non
     keeps the token, to pair again without a code: as proof after the
     service let go, or as it is if the service was away and never did."""
     await hand_back(hass, entry.data.get(CONF_PIPELINE_AGENT), entry.data.get(CONF_PIPELINES_BEFORE) or {})
-    client = MiraClient(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_TOKEN])
+    client = MiraClient(
+        async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_TOKEN], entry_signer(hass, entry)
+    )
     try:
         await client.release_managed_config()
     except MiraError as err:

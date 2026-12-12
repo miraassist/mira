@@ -25,6 +25,8 @@ CONF_TOKEN_GIVEN = "agent_token_given"
 # Assistants (Assist pipelines) to get Mira as their conversation agent
 # once its entity exists, and that entity, to hand them back on removal.
 CONF_PIPELINES = "pipelines"
+# The integration's Ed25519 key for its signed calls (mira-app docs/spec/permissions.md).
+CONF_PRIVATE_KEY = "private_key"
 CONF_PIPELINE_AGENT = "pipeline_agent"
 # The service each of those assistants had before, given back on removal.
 CONF_PIPELINES_BEFORE = "pipelines_before"

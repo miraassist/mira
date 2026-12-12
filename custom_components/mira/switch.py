@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import MiraConfigEntry
 from .api import MiraError
 from .entity import MiraEntity
+from .signing import for_context
 
 
 async def async_setup_entry(
@@ -37,7 +38,7 @@ class QuietModeSwitch(MiraEntity, SwitchEntity):
 
     async def _set(self, enabled: bool) -> None:
         try:
-            await self.coordinator.client.set_quiet_mode(enabled)
+            await self.coordinator.client.set_quiet_mode(enabled, on_behalf=for_context(self._context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira did not accept quiet mode: {err}") from err
         self.coordinator.async_set_updated_data({**(self.coordinator.data or {}), "quiet_mode": enabled})

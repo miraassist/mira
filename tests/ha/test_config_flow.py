@@ -42,7 +42,10 @@ async def test_agent_with_token_in_its_config(hass, aioclient_mock):
     aioclient_mock.get(f"{AGENT_URL}/v1/health", json={"status": "ok"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: "secret"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {CONF_URL: AGENT_URL, CONF_TOKEN: "secret", CONF_PIPELINES: []}
+    data = dict(result["data"])
+    # The entry's key for its signed calls (mira-app docs/spec/permissions.md).
+    assert len(data.pop("private_key", "")) == 43
+    assert data == {CONF_URL: AGENT_URL, CONF_TOKEN: "secret", CONF_PIPELINES: []}
     assert aioclient_mock.mock_calls[0][3]["Authorization"] == "Bearer secret"
 
 

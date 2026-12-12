@@ -25,6 +25,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .api import MiraError, MiraNotFound
 from .const import DOMAIN
+from .signing import for_context
 
 EVENT_AGENT_DONE = "mira_agent_done"
 
@@ -81,7 +82,7 @@ def async_register_agent_services(hass: HomeAssistant, loaded: Callable[[], Conf
         if "skill" in call.data:
             return await start_skill(call)
         try:
-            return await loaded().runtime_data.client.agent(dict(call.data))
+            return await loaded().runtime_data.client.agent(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:
             raise HomeAssistantError(f"Mira could not run {call.data['agent']}: {err}") from err
 
@@ -90,7 +91,7 @@ def async_register_agent_services(hass: HomeAssistant, loaded: Callable[[], Conf
         had asked (docs/spec/remote-agents.md, F); a service older than
         that has no route for it (404) and the action says so."""
         try:
-            return await loaded().runtime_data.client.start_skill(dict(call.data))
+            return await loaded().runtime_data.client.start_skill(dict(call.data), on_behalf=for_context(call.context))
         except MiraNotFound as err:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="skill_needs_update") from err
         except MiraError as err:
@@ -102,13 +103,17 @@ def async_register_agent_services(hass: HomeAssistant, loaded: Callable[[], Conf
 
     async def agent_result(call: ServiceCall) -> ServiceResponse:
         try:
-            return await loaded().runtime_data.client.agent_result(call.data["call_id"])
+            return await loaded().runtime_data.client.agent_result(
+                call.data["call_id"], on_behalf=for_context(call.context)
+            )
         except MiraError as err:
             raise HomeAssistantError(f"Mira has no such run: {err}") from err
 
     async def agent_cancel(call: ServiceCall) -> ServiceResponse:
         try:
-            return await loaded().runtime_data.client.agent_cancel(call.data["call_id"])
+            return await loaded().runtime_data.client.agent_cancel(
+                call.data["call_id"], on_behalf=for_context(call.context)
+            )
         except MiraError as err:
             raise HomeAssistantError(f"Mira could not cancel the run: {err}") from err
 

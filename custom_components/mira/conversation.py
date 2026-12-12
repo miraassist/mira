@@ -22,6 +22,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import MiraConfigEntry
 from .api import AgentReply, MiraError, ToolCallPart
 from .const import BROKEN_TEXT, CONF_TIMEOUT, DEFAULT_TIMEOUT, DOMAIN, ERROR_TEXT
+from .signing import for_context
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -170,6 +171,11 @@ class MiraConversationEntity(conversation.ConversationEntity, conversation.Abstr
                     # person. Satellites have no user.
                     user_id=user_input.context.user_id,
                     character=self.character,
+                    # Whom the signed call is for: the user, else the
+                    # satellite (mira-app docs/spec/permissions.md).
+                    on_behalf=for_context(
+                        user_input.context, getattr(user_input, "satellite_id", None), user_input.device_id
+                    ),
                 ):
                     if isinstance(part, AgentReply):
                         reply = part

@@ -44,6 +44,7 @@ from .const import (
     CONF_OWN_HOLD,
     CONF_PERSONA,
     CONF_PIPELINES,
+    CONF_PRIVATE_KEY,
     CONF_SIDEBAR,
     CONF_TIMEOUT,
     CONF_TOKEN_GIVEN,
@@ -63,6 +64,7 @@ from .managed import (
 )
 from .models import CUSTOM, KIND_CLOUD, KIND_CUSTOM, ModelSource, Providers
 from .oauth import ConnectSteps
+from .signing import Signer, new_private_key
 
 USER_SCHEMA = vol.Schema({vol.Required(CONF_URL, default="http://localhost:8787"): str})
 TOKEN_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): str})
@@ -368,6 +370,13 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
             return False
         return True
 
+    def _key(self) -> str:
+        """The key this entry signs its calls with, made once per flow
+        (mira-app docs/spec/permissions.md, decision 7)."""
+        if not getattr(self, "_private_key", ""):
+            self._private_key = new_private_key()
+        return self._private_key
+
     def _client(self, token: str = "") -> MiraClient:
         return MiraClient(async_get_clientsession(self.hass), self._url, token or self._token)
 
@@ -636,7 +645,12 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
                 await self._client().setup(ha_url(self.hass), ha_token, self._llm)
             else:
                 self._token = await self._client().pair(
-                    self._code or "", ha_url(self.hass), ha_token, self._llm, self._rejoin
+                    self._code or "",
+                    ha_url(self.hass),
+                    ha_token,
+                    self._llm,
+                    self._rejoin,
+                    public_key=Signer(self._key(), "").public_key,
                 )
                 await self._keep_token()
             handed = True
@@ -676,7 +690,7 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
             )
 
     def _create(self) -> ConfigFlowResult:
-        data = {CONF_URL: self._url, CONF_TOKEN: self._token, **(self._data or {})}
+        data = {CONF_URL: self._url, CONF_TOKEN: self._token, CONF_PRIVATE_KEY: self._key(), **(self._data or {})}
         return self.async_create_entry(title="Mira", data={**data, CONF_PIPELINES: self._pipelines or []})
 
     async def _wait_ready(self) -> None:
