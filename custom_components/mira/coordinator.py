@@ -70,6 +70,7 @@ _PROBLEM_KEYS = {
     "config": "config_problem",
     "model_file": "model_file_problem",
     "picture": "picture_problem",
+    "routines": "routines_problem",
 }
 # "urgent_call": a person Mira cannot phone for an urgent message
 # (docs/spec/urgent-calls.md in miraassist/mira-app, The repair): its case in
@@ -86,6 +87,7 @@ _PROBLEM_PREFIXES = (
     "registry_",
     "config_",
     "picture_",
+    "routines_",
     "urgent_call_",
     "problem_",
 )

@@ -188,6 +188,32 @@ async def test_picture_problem_is_a_repair_of_its_own(hass, aioclient_mock, entr
     assert registry.async_get_issue(DOMAIN, "picture_draw_picture") is None
 
 
+async def test_routines_problem_is_a_repair_of_its_own(hass, aioclient_mock, entry):
+    """A recorder that keeps too little for the routines is a repair of its
+    own, not Mira's general text (docs/spec/routines.md in miraassist/mira-app,
+    decision 12; docs/spec/repairs.md)."""
+    problem = {
+        "source": "routines",
+        "name": "recorder",
+        "text": "Home Assistant hebt seinen Verlauf nur 10 Tage auf.",
+    }
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": [problem]}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, "routines_recorder")
+    assert issue is not None and issue.translation_key == "routines_problem"
+    assert issue.translation_placeholders["text"] == problem["text"]
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": []})
+    await entry.runtime_data.coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, "routines_recorder") is None
+
+
 def _status(*problems):
     return {"pending_messages": 0, "quiet_mode": False, "problems": list(problems)}
 

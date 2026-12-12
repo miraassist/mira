@@ -601,6 +601,10 @@
       "title": "Mira cannot draw pictures",
       "description": "{text}\n\nSet up an AI integration in Home Assistant that can generate images, then choose it under Settings → System → AI → Image generation tasks. The problem disappears here once Mira has drawn a picture."
     },
+    "routines_problem": {
+      "title": "Mira sees routines on few days only",
+      "description": "{text}\n\nMira notices routines from Home Assistant's history. The problem disappears here after the next night in which Home Assistant keeps three weeks of it."
+    },
     "service_too_old": {
       "title": "Update the Mira service",
       "description": "This Mira integration needs the Mira service in version {minimum} or newer; it runs {service}. Update the Mira service: set its container's image to {minimum} or newer and start it again.\n\nThis message disappears once the service is new enough."
