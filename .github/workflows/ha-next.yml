@@ -2,8 +2,8 @@ name: Newest Home Assistant
 
 # The integration's tests against the newest Home Assistant release, with the
 # packages that release pins (scripts/ha_next.py): a release that breaks the
-# integration shows up the day after it came out. Betas are not tested: the
-# test plugin comes out for stable releases only.
+# integration shows up the day after it came out. Betas are not tested:
+# scripts/ha_next.py takes the newest stable release of the test plugin.
 on:
   schedule:
     - cron: "23 5 * * *"
@@ -20,7 +20,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - id: newest
         run: python3 scripts/ha_next.py plugin
-      - run: uv venv --python 3.14 && uv pip install "pytest-homeassistant-custom-component==${{ steps.newest.outputs.plugin }}"
+      - run: uv venv --python 3.14 && uv pip install "pytest-homeassistant==${{ steps.newest.outputs.plugin }}"
       - run: uv run --no-project python scripts/ha_next.py pins requirements_test.txt | tee requirements_next.txt
       - run: uv pip install -r requirements_next.txt
       - run: echo "Home Assistant ${{ steps.newest.outputs.ha }}" | tee -a "$GITHUB_STEP_SUMMARY"

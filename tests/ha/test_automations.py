@@ -35,7 +35,7 @@ async def house(hass):
     from homeassistant.helpers import area_registry as ar
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     for domain in ("light", "cover", "switch", "media_player", "lock", "alarm_control_panel"):
         assert await async_setup_component(hass, domain, {})
@@ -297,6 +297,10 @@ async def editor_house(hass, tmp_path):
     await hass.async_block_till_done()
     entities = er.async_get(hass)
     household = entities.async_get_entity_id("automation", "automation", "abendlicht")
+    # Home Assistant (2026.12) refuses a label that is not in its registry.
+    from homeassistant.helpers import label_registry as lr
+
+    assert lr.async_get(hass).async_create("Licht").label_id == "licht"
     entities.async_update_entity(household, labels={"licht"})
     mira = entities.async_get_entity_id("automation", "automation", "mira_wasser")
     _label(hass, mira, LABEL_TASKS)

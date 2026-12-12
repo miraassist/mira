@@ -8,7 +8,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.mira.access import keep_rejoin, rejoin_token
 from custom_components.mira.api import MiraAuthError, rejoin_key

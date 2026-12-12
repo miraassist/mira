@@ -3,9 +3,9 @@
 (.github/workflows/ha-next.yml), so a release that breaks the integration
 shows up the day after it came out, not when a user installs it.
 
-The test plugin (pytest-homeassistant-custom-component) pins one Home
-Assistant version and comes out for stable releases only; betas are not
-tested, the newest plugin does not start with them.
+The test plugin (pytest-homeassistant, Home Assistant core's own package)
+pins one Home Assistant version and comes out with every release, betas
+too; betas are not tested: PyPI's newest version is the newest stable one.
 
   scripts/ha_next.py plugin
       The newest plugin and the Home Assistant it pins, as GitHub outputs
@@ -26,7 +26,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-PLUGIN = "pytest-homeassistant-custom-component"
+PLUGIN = "pytest-homeassistant"
 
 
 def _pypi(path: str) -> dict:

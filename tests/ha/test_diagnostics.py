@@ -1,7 +1,7 @@
 """Home Assistant's diagnostics carry the service's file (docs/spec/diagnostics.md
 in the service's repository)."""
 
-from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
+from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
 
 from custom_components.mira.const import MIN_SERVICE, VERSION
 

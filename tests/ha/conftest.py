@@ -3,7 +3,7 @@
 import pytest
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.mira.const import CONF_IMPORTED, DOMAIN
 
@@ -13,8 +13,9 @@ AGENT_USER = "mira-user"
 
 
 @pytest.fixture(autouse=True)
-async def setup_core(hass, enable_custom_integrations):
-    """Load custom_components/ and the core component conversation needs."""
+async def setup_core(hass):
+    """Load the core component conversation needs (custom_components/ is
+    enabled by pytest-homeassistant's hass fixture)."""
     assert await async_setup_component(hass, "homeassistant", {})
     yield
 
