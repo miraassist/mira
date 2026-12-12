@@ -104,7 +104,10 @@ def _names(models: Any, odd: set[str]) -> list[str]:
 class DecisionModelEntity(MiraEntity, AITaskEntity):
     """One of Mira's decision models; it answers ai_task.evaluate."""
 
-    _attr_supported_features = AITaskEntityFeature.EVALUATE
+    # Attachments: Home Assistant refuses them before the entity is called
+    # unless it says it takes them; pictures go to the decision model
+    # (docs/spec/decision-models.md, decision 14), other files are refused here.
+    _attr_supported_features = AITaskEntityFeature.EVALUATE | AITaskEntityFeature.SUPPORT_ATTACHMENTS
     _attr_icon = "mdi:scale-balance"
 
     def __init__(self, coordinator: MiraCoordinator, name: str) -> None:

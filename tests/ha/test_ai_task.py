@@ -45,7 +45,10 @@ async def test_dm54_each_decision_model_is_an_ai_task_entity(hass, aioclient_moc
     await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
     state = hass.states.get(JEV)
     assert state is not None
-    assert state.attributes[ATTR_SUPPORTED_FEATURES] == AITaskEntityFeature.EVALUATE
+    assert (
+        state.attributes[ATTR_SUPPORTED_FEATURES]
+        == AITaskEntityFeature.EVALUATE | AITaskEntityFeature.SUPPORT_ATTACHMENTS
+    )
     assert state.attributes["friendly_name"] == "Mira jev"
     assert er.async_get(hass).async_get(JEV).unique_id == f"{entry.entry_id}_decision_model_jev"
 
