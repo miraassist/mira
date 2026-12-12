@@ -451,6 +451,13 @@ class MiraClient:
         the service's own request to the model with its pictures."""
         return await self._request("POST", "/v1/evaluate", 120, json=task)
 
+    async def generate(self, task: dict[str, Any]) -> dict[str, Any]:
+        """ai_task.generate_data on one of Mira's generation models
+        (docs/spec/generation-tasks.md in miraassist/mira-app): the service
+        has the model do the task and answers {data}. The bound covers the
+        model's answer."""
+        return await self._request("POST", "/v1/generate", 120, json=task)
+
     async def agent(self, request: dict[str, Any]) -> dict[str, Any]:
         """Call an agent: synchronously the request waits for the run, up to
         its timeout; asynchronously it returns the call id at once."""

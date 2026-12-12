@@ -1,10 +1,11 @@
-"""ai_task.mira_<name>: Mira's decision models as Home Assistant's decision
-tasks (docs/spec/decision-models.md in miraassist/mira-app, Mira's decision
-models in Home Assistant, decision 11).
+"""ai_task.mira_<name>: Mira's models as Home Assistant's AI tasks
+(docs/spec/decision-models.md and docs/spec/generation-tasks.md in
+miraassist/mira-app).
 
-One entity per entry of the status field decision_models; ai_task.evaluate on
-it is sent to the service's POST /v1/evaluate and answered in Home
-Assistant's form."""
+One entity per entry of the status field ai_task_models, with the features of
+its kind: a decision model answers ai_task.evaluate through the service's
+POST /v1/evaluate, a generation model ai_task.generate_data through
+POST /v1/generate."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import json
 import logging
 from typing import Any
 
+import probatio
 from homeassistant.components.ai_task import (
     AITaskEntity,
     AITaskEntityFeature,
@@ -20,12 +22,16 @@ from homeassistant.components.ai_task import (
     EvaluationAnswer,
     EvaluationTask,
     EvaluationTaskResult,
+    GenDataTask,
+    GenDataTaskResult,
     NoulAnswer,
     ScoreAnswer,
 )
+from homeassistant.components.conversation import ChatLog
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import llm
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import MiraConfigEntry
@@ -42,37 +48,46 @@ PICTURES = ("image/png", "image/jpeg", "image/webp")
 _CUT = 200
 
 
-def _key(name: str) -> str:
-    """The unique id's key of a decision model, stable per entry and name."""
-    return f"decision_model_{name}"
+KINDS = ("decision", "generation")
+
+
+def _key(name: str, kind: str) -> str:
+    """The unique id's key of a model, stable per entry, kind and name: a model
+    whose kind changes is another entity."""
+    return f"{kind}_model_{name}"
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: MiraConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """The entities follow the status: a decision model the status names
-    gets its entity, one it no longer names is removed from the registry. A
-    status without decision_models (a service older than them) names none. A
-    failed update changes nothing: the entities are unavailable meanwhile."""
+    """The entities follow the status: a model the status names gets its
+    entity, one it no longer names (or names with another kind) is removed
+    from the registry. A status without ai_task_models (a service older than
+    them) names none. A failed update changes nothing: the entities are
+    unavailable meanwhile."""
     coordinator = entry.runtime_data.coordinator
-    shown: dict[str, DecisionModelEntity] = {}
+    shown: dict[tuple[str, str], AITaskEntity] = {}
     odd: set[str] = set()
 
     @callback
     def follow() -> None:
         if not coordinator.last_update_success or coordinator.data is None:
             return
-        names = _names(coordinator.data.get("decision_models"), odd)
-        new = [DecisionModelEntity(coordinator, name) for name in names if name not in shown]
+        models = _models(coordinator.data.get("ai_task_models"), odd)
+        new: list[AITaskEntity] = [
+            (DecisionModelEntity if kind == "decision" else GenerationModelEntity)(coordinator, name)
+            for name, kind in models
+            if (name, kind) not in shown
+        ]
         registry = er.async_get(hass)
-        for name in [n for n in shown if n not in names]:
-            entity = shown.pop(name)
+        for named in [m for m in shown if m not in models]:
+            entity = shown.pop(named)
             entity_id = registry.async_get_entity_id("ai_task", "mira", entity.unique_id)
             if entity_id:
-                _LOGGER.info("Mira's decision model %s is gone from the status; %s is removed", name, entity_id)
+                _LOGGER.info("Mira's %s model %s is gone from the status; %s is removed", named[1], named[0], entity_id)
                 registry.async_remove(entity_id)
         for entity in new:
-            shown[entity.model_name] = entity
+            shown[(entity.model_name, entity.kind)] = entity
         if new:
             async_add_entities(new)
 
@@ -80,25 +95,27 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(follow))
 
 
-def _names(models: Any, odd: set[str]) -> list[str]:
-    """The names of the decision models in the status. An entry that does not
-    read (no object, no name) is left out with a warning, once per entry; the
-    others still tell the truth."""
+def _models(models: Any, odd: set[str]) -> list[tuple[str, str]]:
+    """The models in the status, each (name, kind). An entry that does not
+    read (no object, no name, a kind Mira's integration does not know) is
+    left out with a warning, once per entry; the others still tell the
+    truth."""
     if models is None:
         return []
     if not isinstance(models, list):
         models = [models]
-    names: list[str] = []
+    out: list[tuple[str, str]] = []
     for model in models:
         name = model.get("name") if isinstance(model, dict) else None
-        if isinstance(name, str) and name:
-            names.append(name)
+        kind = model.get("kind") if isinstance(model, dict) else None
+        if isinstance(name, str) and name and kind in KINDS:
+            out.append((name, kind))
             continue
         text = json.dumps(model, default=str)[:_CUT]
         if text not in odd:
             odd.add(text)
-            _LOGGER.warning("Mira's status names a decision model that does not read; it gets no entity: %s", text)
-    return names
+            _LOGGER.warning("Mira's status names a model that does not read; it gets no entity: %s", text)
+    return out
 
 
 class DecisionModelEntity(MiraEntity, AITaskEntity):
@@ -110,8 +127,10 @@ class DecisionModelEntity(MiraEntity, AITaskEntity):
     _attr_supported_features = AITaskEntityFeature.EVALUATE | AITaskEntityFeature.SUPPORT_ATTACHMENTS
     _attr_icon = "mdi:scale-balance"
 
+    kind = "decision"
+
     def __init__(self, coordinator: MiraCoordinator, name: str) -> None:
-        super().__init__(coordinator, _key(name))
+        super().__init__(coordinator, _key(name, self.kind))
         # The model's own name from mira.yaml, not a translated one.
         self._attr_translation_key = None
         self._attr_name = name
@@ -156,6 +175,39 @@ class DecisionModelEntity(MiraEntity, AITaskEntity):
         except OSError as err:
             raise HomeAssistantError(f"Mira cannot read the picture {path}: {err}") from err
         return base64.b64encode(data).decode()
+
+
+class GenerationModelEntity(MiraEntity, AITaskEntity):
+    """One of Mira's generation models; it answers ai_task.generate_data
+    (docs/spec/generation-tasks.md). No attachments (decision 5): Home
+    Assistant refuses a task with one before the entity is called."""
+
+    _attr_supported_features = AITaskEntityFeature.GENERATE_DATA
+    _attr_icon = "mdi:text-box-edit-outline"
+    kind = "generation"
+
+    def __init__(self, coordinator: MiraCoordinator, name: str) -> None:
+        super().__init__(coordinator, _key(name, self.kind))
+        self._attr_translation_key = None
+        self._attr_name = name
+        self.model_name = name
+
+    async def _async_generate_data(self, task: GenDataTask, chat_log: ChatLog) -> GenDataTaskResult:
+        """The task to the service's POST /v1/generate: one request, the caller
+        waits for it and for the model's answer. A structure goes as a JSON
+        schema, made as Home Assistant's own integrations make it."""
+        body: dict[str, Any] = {"model": self.model_name, "task_name": task.name, "instructions": task.instructions}
+        if task.structure is not None:
+            body["structure"] = probatio.to_openapi(
+                task.structure, custom_serializer=llm.selector_serializer, openapi_version="3.1.0"
+            )
+        try:
+            data = await self.coordinator.client.generate(body)
+        except MiraError as err:
+            raise HomeAssistantError(f"Mira's model {self.model_name} did not answer: {err}") from err
+        if not isinstance(data, dict) or "data" not in data:
+            raise HomeAssistantError(f"Mira's model {self.model_name} answered without data: {_cut(data)}")
+        return GenDataTaskResult(conversation_id=chat_log.conversation_id, data=data["data"])
 
 
 def _cut(value: Any) -> str:

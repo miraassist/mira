@@ -1,6 +1,6 @@
-"""Mira's decision models as ai_task entities (docs/spec/decision-models.md in
-miraassist/mira-app, Mira's decision models in Home Assistant; DM-54 to
-DM-57)."""
+"""Mira's models as ai_task entities (docs/spec/decision-models.md and
+docs/spec/generation-tasks.md in miraassist/mira-app; DM-54 to DM-57, GT-20
+to GT-23)."""
 
 import base64
 from datetime import timedelta
@@ -19,7 +19,7 @@ from .conftest import AGENT_URL
 
 JEV = "ai_task.mira_jev"
 STATUS = {"pending_messages": 0, "quiet_mode": False}
-JEV_MODEL = {"name": "jev", "model": "typesafe/jev", "privacy": "cloud"}
+JEV_MODEL = {"name": "jev", "model": "typesafe/jev", "privacy": "cloud", "kind": "decision"}
 EVALUATE = f"{AGENT_URL}/v1/evaluate"
 
 
@@ -42,7 +42,7 @@ def _sent(aioclient_mock):
 
 
 async def test_dm54_each_decision_model_is_an_ai_task_entity(hass, aioclient_mock, entry):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     state = hass.states.get(JEV)
     assert state is not None
     assert (
@@ -54,16 +54,16 @@ async def test_dm54_each_decision_model_is_an_ai_task_entity(hass, aioclient_moc
 
 
 async def test_dm55_entities_follow_the_status(hass, aioclient_mock, entry):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     registry = er.async_get(hass)
     assert registry.async_get(JEV) is not None
 
-    await _next_status(hass, aioclient_mock, json=STATUS | {"decision_models": []})
+    await _next_status(hass, aioclient_mock, json=STATUS | {"ai_task_models": []})
     assert registry.async_get(JEV) is None
     assert hass.states.get(JEV) is None
 
-    perplexity = {"name": "perplexity", "model": "perplexity/decider", "privacy": "cloud"}
-    await _next_status(hass, aioclient_mock, json=STATUS | {"decision_models": [perplexity]})
+    perplexity = {"name": "perplexity", "model": "perplexity/decider", "privacy": "cloud", "kind": "decision"}
+    await _next_status(hass, aioclient_mock, json=STATUS | {"ai_task_models": [perplexity]})
     assert hass.states.get("ai_task.mira_perplexity") is not None
     assert registry.async_get(JEV) is None
 
@@ -75,7 +75,7 @@ async def test_dm56_an_older_service_gives_no_entities(hass, aioclient_mock, ent
 
 
 async def test_dm57_an_error_of_the_service_reaches_the_caller(hass, aioclient_mock, entry):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     aioclient_mock.post(EVALUATE, status=502, json={"error": "the decision model refuses Mira's key: key refused"})
     with pytest.raises(HomeAssistantError, match="the decision model refuses Mira's key: key refused"):
         await hass.services.async_call(
@@ -93,20 +93,25 @@ async def test_dm57_an_error_of_the_service_reaches_the_caller(hass, aioclient_m
 
 
 async def test_a_failed_update_leaves_the_entities_unavailable(hass, aioclient_mock, entry):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     await _next_status(hass, aioclient_mock, exc=TimeoutError())
     assert hass.states.get(JEV).state == STATE_UNAVAILABLE
     assert er.async_get(hass).async_get(JEV) is not None
 
 
 async def test_an_entry_that_does_not_read_gets_no_entity(hass, aioclient_mock, entry, caplog):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [42, {"model": "x"}, JEV_MODEL]})
+    await _setup(
+        hass,
+        entry,
+        aioclient_mock,
+        STATUS | {"ai_task_models": [42, {"model": "x"}, {"name": "odd", "kind": "judge"}, JEV_MODEL]},
+    )
     assert hass.states.async_entity_ids("ai_task") == [JEV]
     assert "does not read" in caplog.text and "42" in caplog.text
 
 
 async def test_the_three_answer_types_and_the_task_sent(hass, aioclient_mock, entry):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     questions = {
         "open": {"type": "noul", "instructions": "Is the door open?"},
         "room": {"type": "choice", "instructions": "Which room?", "criteria": {"kitchen": "K", "hall": "H"}},
@@ -150,7 +155,7 @@ async def test_the_three_answer_types_and_the_task_sent(hass, aioclient_mock, en
     ],
 )
 async def test_an_answer_that_does_not_read_names_the_question(hass, aioclient_mock, entry, answers):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     aioclient_mock.post(EVALUATE, json={"answers": answers})
     with pytest.raises(HomeAssistantError, match="question 'open'"):
         await hass.services.async_call(
@@ -172,7 +177,7 @@ def _entity(hass):
 
 
 async def test_a_picture_is_sent_in_base64_with_its_type(hass, aioclient_mock, entry, tmp_path):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     picture = tmp_path / "door.jpg"
     picture.write_bytes(b"\xff\xd8\xff picture")
     aioclient_mock.post(EVALUATE, json={"answers": {"open": {"type": "noul", "noul": 0.1}}})
@@ -189,7 +194,7 @@ async def test_a_picture_is_sent_in_base64_with_its_type(hass, aioclient_mock, e
 
 
 async def test_a_pdf_is_refused_naming_its_type_and_nothing_is_sent(hass, aioclient_mock, entry, tmp_path):
-    await _setup(hass, entry, aioclient_mock, STATUS | {"decision_models": [JEV_MODEL]})
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [JEV_MODEL]})
     picture, pdf = tmp_path / "door.png", tmp_path / "bill.pdf"
     picture.write_bytes(b"png")
     pdf.write_bytes(b"%PDF")
@@ -204,3 +209,95 @@ async def test_a_pdf_is_refused_naming_its_type_and_nothing_is_sent(hass, aiocli
     with pytest.raises(HomeAssistantError, match="application/pdf"):
         await _entity(hass).internal_async_evaluate(task)
     assert _sent(aioclient_mock) == []
+
+
+SMART = "ai_task.mira_smart"
+SMART_MODEL = {"name": "smart", "model": "gemini-flash", "privacy": "cloud", "kind": "generation"}
+GENERATE = f"{AGENT_URL}/v1/generate"
+
+
+def _generated(aioclient_mock):
+    return [c[2] for c in aioclient_mock.mock_calls if str(c[1]) == GENERATE]
+
+
+async def test_gt20_each_model_is_an_entity_with_the_features_of_its_kind(hass, aioclient_mock, entry):
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [SMART_MODEL, JEV_MODEL]})
+    assert hass.states.get(SMART).attributes[ATTR_SUPPORTED_FEATURES] == AITaskEntityFeature.GENERATE_DATA
+    assert (
+        hass.states.get(JEV).attributes[ATTR_SUPPORTED_FEATURES]
+        == AITaskEntityFeature.EVALUATE | AITaskEntityFeature.SUPPORT_ATTACHMENTS
+    )
+    assert er.async_get(hass).async_get(SMART).unique_id == f"{entry.entry_id}_generation_model_smart"
+
+
+async def test_gt21_home_assistants_structure_goes_as_a_json_schema(hass, aioclient_mock, entry):
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [SMART_MODEL]})
+    aioclient_mock.post(GENERATE, json={"data": {"title": "Tor offen"}})
+    result = await hass.services.async_call(
+        "ai_task",
+        "generate_data",
+        {
+            "entity_id": SMART,
+            "task_name": "garage",
+            "instructions": "Give a title.",
+            "structure": {"title": {"selector": {"text": {}}, "required": True}},
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert result["data"] == {"title": "Tor offen"}
+    [sent] = _generated(aioclient_mock)
+    assert sent["model"] == "smart" and sent["task_name"] == "garage" and sent["instructions"] == "Give a title."
+    assert sent["structure"]["type"] == "object"
+    assert sent["structure"]["properties"]["title"]["type"] == "string"
+    assert sent["structure"]["required"] == ["title"]
+
+
+async def test_gt21_without_a_structure_the_text(hass, aioclient_mock, entry):
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [SMART_MODEL]})
+    aioclient_mock.post(GENERATE, json={"data": "Das Tor ist offen."})
+    result = await hass.services.async_call(
+        "ai_task",
+        "generate_data",
+        {"entity_id": SMART, "task_name": "garage", "instructions": "Write a notice."},
+        blocking=True,
+        return_response=True,
+    )
+    assert result["data"] == "Das Tor ist offen."
+    assert result["conversation_id"]
+    [sent] = _generated(aioclient_mock)
+    assert "structure" not in sent
+
+
+async def test_gt22_a_task_with_attachments_is_refused_by_home_assistant(hass, aioclient_mock, entry):
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [SMART_MODEL]})
+    with pytest.raises(HomeAssistantError) as refused:
+        await hass.services.async_call(
+            "ai_task",
+            "generate_data",
+            {
+                "entity_id": SMART,
+                "task_name": "garage",
+                "instructions": "Describe it.",
+                "attachments": [
+                    {"media_content_id": "media-source://camera/camera.door", "media_content_type": "image/jpeg"}
+                ],
+            },
+            blocking=True,
+            return_response=True,
+        )
+    assert refused.value.translation_key == "attachments_not_supported"
+    assert _generated(aioclient_mock) == []
+
+
+async def test_gt23_an_error_of_the_service_reaches_the_caller(hass, aioclient_mock, entry):
+    await _setup(hass, entry, aioclient_mock, STATUS | {"ai_task_models": [SMART_MODEL]})
+    aioclient_mock.post(GENERATE, status=502, json={"error": "the model refuses Mira's key: key refused"})
+    with pytest.raises(HomeAssistantError, match="the model refuses Mira's key: key refused"):
+        await hass.services.async_call(
+            "ai_task",
+            "generate_data",
+            {"entity_id": SMART, "task_name": "garage", "instructions": "Write a notice."},
+            blocking=True,
+            return_response=True,
+        )
