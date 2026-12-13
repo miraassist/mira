@@ -34,8 +34,8 @@ speaking and speaks up on her own when something needs your attention.
   ([Quiz](https://www.youtube.com/watch?v=JiR1YV6XYMQ&list=PLEC8MZZ0-sKU), [Vocabulary](https://www.youtube.com/watch?v=rbEEmeoojKM&list=PLEC8MZZ0-sKU))
 - **Several characters.** Mira in the kitchen, Billy the singing fish in the living room: each with its own name,
   personality and voice, the same house and memory behind them.
-- **Your AI, your choice.** OpenAI, Google Gemini, OpenRouter, Mistral, Anthropic, or a server of your own; which
-  models work best, the [eval results](https://github.com/miraassist/mira-app/blob/main/evals/README.md) show. Locks
+- **Your AI, your choice.** OpenAI, Google Gemini, OpenRouter, Mistral, Anthropic, or a server of your own, and Mira's models
+  serve Home Assistant's AI tasks too; which models work best, the [eval results](https://github.com/miraassist/mira-app/blob/main/evals/README.md) show. Locks
   and alarm panels switch only after your yes, enforced in code.
 
 ## What you need
@@ -47,8 +47,8 @@ speaking and speaks up on her own when something needs your attention.
 ## Get started
 
 1. **The integration:** [![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=miraassist&repository=mira&category=integration)
-   or Settings → Marketplace, search for **Mira**. Install it, restart Home Assistant. Before Home Assistant
-   2026.11: HACS, search for **Mira**, **Download**, restart Home Assistant.
+   or Settings → Marketplace, search for **Mira**. Install it, restart Home Assistant. HACS works
+   too: search for **Mira**, **Download**, restart Home Assistant.
 2. **The Mira service:** as an app on Home Assistant OS ([![Add the app repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmiraassist%2Fmira-app)),
    or with Docker: see [Install the Mira service](https://github.com/miraassist/mira-app#install-the-mira-service).
    Installed the app from this address before? It moved: see

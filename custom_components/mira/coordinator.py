@@ -14,7 +14,7 @@ from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .access import revoke_made_token, token_works
-from .api import MiraClient, MiraError, MiraInvalidConfig
+from .api import MiraAuthError, MiraClient, MiraError, MiraInvalidConfig
 from .const import CONF_AGENT_TOKEN, CONF_IMPORTED, DOMAIN, MIN_SERVICE, VERSION
 from .mail import show_missing_calendars
 from .managed import async_config, exposed_entities, exposed_hash
@@ -30,6 +30,12 @@ ISSUE_VERSION_OLD = "version_mismatch"
 # The repair while the token an admin gave Mira does not work, or none was
 # given yet (docs/spec/hacs-default.md, 4).
 ISSUE_ACCESS = "new_access"
+# The service refuses this integration's calls: its token or its key is no
+# longer known there (mira-app docs/spec/permissions.md, The signed call).
+ISSUE_PAIR_AGAIN = "pair_again"
+# Refused status calls in a row before the repair: a single one may be a
+# clock (permissions.md, "When it fails").
+REFUSALS_FOR_REPAIR = 2
 
 
 def _full(version: Any) -> tuple[int, int, int] | None:
@@ -138,12 +144,21 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._odd_versions: set[str] = set()
         # The Supervisor was asked once to look for the app's update.
         self._store_reloaded = False
+        # Status calls the service refused in a row (401).
+        self._refusals = 0
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             status = await self.client.status()
+        except MiraAuthError as err:
+            self._refused()
+            raise UpdateFailed(str(err)) from err
         except MiraError as err:
             raise UpdateFailed(str(err)) from err
+        if self._refusals:
+            _LOGGER.info("The Mira service takes this integration's calls again; the repair goes")
+        self._refusals = 0
+        ir.async_delete_issue(self.hass, DOMAIN, ISSUE_PAIR_AGAIN)
         await self._sync(status)
         show_missing_calendars(self.hass, list(status.get("mail_apps") or []))
         await self._check_access(bool(status.get("ha_token_refused")))
@@ -153,6 +168,29 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             status.get("min_integration") or self.agent_min_integration,
         )
         return status
+
+    def _refused(self) -> None:
+        """The service refused the status call (401): its token or its key
+        is not this integration's any more (Mira was reset, or paired with
+        another Home Assistant). From the second refusal in a row the repair
+        asks to add Mira again (mira-app docs/spec/permissions.md, decision
+        15); every refusal is logged."""
+        self._refusals += 1
+        _LOGGER.warning(
+            "The Mira service refused this integration's call (%d in a row)%s",
+            self._refusals,
+            "; the repair asks to add Mira again" if self._refusals >= REFUSALS_FOR_REPAIR else "; asked again in 60 s",
+        )
+        if self._refusals >= REFUSALS_FOR_REPAIR:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                ISSUE_PAIR_AGAIN,
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key=ISSUE_PAIR_AGAIN,
+            )
 
     async def _check_access(self, refused: bool = False) -> None:
         """The token an admin gave Mira (docs/spec/hacs-default.md, 4): one

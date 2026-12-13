@@ -615,7 +615,11 @@
     },
     "integration_too_old": {
       "title": "Update the Mira integration",
-      "description": "The Mira service needs the Mira integration in version {minimum} or newer; this is {integration}. Update the integration under Settings → Updates (before Home Assistant 2026.11: in HACS) and restart Home Assistant.\n\nThis message disappears once the integration is new enough."
+      "description": "The Mira service needs the Mira integration in version {minimum} or newer; this is {integration}. Update the integration under Settings → Updates and restart Home Assistant.\n\nThis message disappears once the integration is new enough."
+    },
+    "pair_again": {
+      "title": "Mira does not recognise this Home Assistant any more",
+      "description": "The Mira service refuses Home Assistant's calls: it no longer knows this connection, for example after Mira was reset or connected to another Home Assistant.\n\nRemove Mira under Settings → Devices & services and add it again. If the dialog asks for a pairing code, it is in Mira's log (with the Home Assistant app: Settings → Apps → Mira → Log).\n\nThis message disappears once Mira takes the calls again."
     }
   },
   "exceptions": {

@@ -12,7 +12,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.mira import async_remove_entry
 from custom_components.mira.access import MADE_TOKEN_NAME, check_token
 from custom_components.mira.const import CONF_AGENT_TOKEN, CONF_TOKEN_GIVEN, DOMAIN
-from custom_components.mira.coordinator import ISSUE_ACCESS
+from custom_components.mira.coordinator import ISSUE_ACCESS, ISSUE_PAIR_AGAIN
 
 from .conftest import AGENT_URL
 
@@ -185,3 +185,42 @@ async def test_HE09_a_token_refused_on_the_ha_routes_raises_the_repair(hass, aio
         if raised:
             assert issue.is_fixable and issue.severity is ir.IssueSeverity.ERROR
     assert not _setups(aioclient_mock)
+
+
+async def test_PM13_the_service_refusing_twice_in_a_row_asks_to_add_mira_again(
+    hass, aioclient_mock, entry, hass_owner_user, caplog
+):
+    """mira-app docs/spec/permissions.md, PM-13: one refused status call is
+    logged only (a clock may be off); the second in a row raises the repair;
+    a call taken again removes it."""
+    refresh, _ = await admin_token(hass, hass_owner_user)
+    await _with_token(hass, aioclient_mock, entry, refresh.id)
+    coordinator = entry.runtime_data.coordinator
+
+    def pair_again():
+        return ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_PAIR_AGAIN)
+
+    def status(code):
+        aioclient_mock.clear_requests()
+        aioclient_mock.put(f"{AGENT_URL}/v1/ui/ha", json={"managed": True})
+        aioclient_mock.post(f"{AGENT_URL}/v1/setup", json={"status": "ok"})
+        if code == 200:
+            aioclient_mock.get(f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False})
+        else:
+            aioclient_mock.get(f"{AGENT_URL}/v1/status", status=code, json={"error": "missing or wrong bearer token"})
+
+    status(401)
+    await coordinator.async_refresh()
+    assert pair_again() is None
+    assert "refused this integration's call (1 in a row)" in caplog.text
+    status(500)
+    await coordinator.async_refresh()
+    assert pair_again() is None
+    status(401)
+    await coordinator.async_refresh()
+    issue = pair_again()
+    assert issue is not None and not issue.is_fixable and issue.severity is ir.IssueSeverity.ERROR
+    status(200)
+    await coordinator.async_refresh()
+    assert pair_again() is None
+    assert "takes this integration's calls again" in caplog.text
