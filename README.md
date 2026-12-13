@@ -15,6 +15,8 @@ speaking and speaks up on her own when something needs your attention.
 </tr>
 </table>
 
+<p align="center"><img src="https://raw.githubusercontent.com/miraassist/mira/main/docs/img/cooking-echo-show-5.png" width="480" alt="The cooking page on an Echo Show 5"><br><b>Cooking on screen:</b> the whole recipe on an Echo Show 5, with Mira's add-on for <a href="https://github.com/miraassist/mira-techo5">TECHO5</a></p>
+
 ## What you get
 
 - **Conversations, not commands.** Mira keeps the thread over several sentences, asks when something is unclear and
