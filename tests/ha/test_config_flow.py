@@ -1,9 +1,12 @@
 """Config flow: the connection test decides between entry and error."""
 
+import base64
+import json
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from homeassistant import config_entries
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.data_entry_flow import FlowResultType
@@ -17,10 +20,12 @@ from custom_components.mira.const import (
     CONF_AGENT_TOKEN,
     CONF_IMPORTED,
     CONF_PIPELINES,
+    CONF_PRIVATE_KEY,
     CONF_TIMEOUT,
     CONF_TOKEN_GIVEN,
     DOMAIN,
 )
+from custom_components.mira.signing import HEADER_CALL, Signer
 
 from .conftest import AGENT_ID, AGENT_URL
 from .test_access import admin_token
@@ -158,6 +163,43 @@ async def test_HD30_new_agent_is_paired_with_the_pasted_token_only_at_the_end(ha
     assert set(hass_owner_user.refresh_tokens) == before
     (pair,) = _calls(aioclient_mock, "/v1/pair")
     assert pair["code"] == "" and pair["llm"] == llm and pair["ha_token"] == token
+
+
+async def test_pm37_the_setup_dialog_signs_its_calls_after_the_pairing(hass, aioclient_mock, hass_owner_user):
+    """PM-37 (mira-app docs/spec/permissions.md, step 11): the pairing pins the
+    dialog's key, so a service of stage 2 refuses its token alone; waiting for
+    the start, the dialog signs with that key (issue #15)."""
+    _new_agent(aioclient_mock)
+    aioclient_mock.post(f"{AGENT_URL}/v1/setup/probe", json={"status": "ok"})
+    aioclient_mock.post(f"{AGENT_URL}/v1/pair", json={"token": "agent-token"})
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_URL: AGENT_URL})
+    result = await _to(hass, result, "model_source")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"source": "custom"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"base_url": "http://192.168.1.30:11434/v1/"}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"model": "qwen3"})
+    _, token = await admin_token(hass, hass_owner_user)
+    result, _ = await _finish(hass, result, token)
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    calls = aioclient_mock.mock_calls
+    paired = next(i for i, c in enumerate(calls) if c[0] == "POST" and str(c[1]).endswith("/v1/pair"))
+    public_key = calls[paired][2]["public_key"]
+    waits = [c for c in calls[paired + 1 :] if str(c[1]).endswith("/v1/health")]
+    assert waits
+    for call in waits:
+        jwt = call[3][HEADER_CALL]
+        head, claims, sig = jwt.split(".")
+        assert json.loads(_b64d(head))["jwk"]["x"] == public_key
+        assert json.loads(_b64d(claims))["htu"] == "/v1/health"
+        Ed25519PublicKey.from_public_bytes(_b64d(public_key)).verify(_b64d(sig), f"{head}.{claims}".encode())
+    # The key the entry keeps is the one handed over.
+    assert Signer(result["data"][CONF_PRIVATE_KEY], "").public_key == public_key
+
+
+def _b64d(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
 async def test_HD31_the_setup_refuses_a_token_that_cannot_be_miras(hass, aioclient_mock, hass_owner_user):

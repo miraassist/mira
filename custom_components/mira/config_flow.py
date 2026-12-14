@@ -378,7 +378,12 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
         return self._private_key
 
     def _client(self, token: str = "") -> MiraClient:
-        return MiraClient(async_get_clientsession(self.hass), self._url, token or self._token)
+        """The dialog's client; it signs once the pairing handed over the
+        dialog's key, which the service pins from then on (mira-app
+        docs/spec/permissions.md, step 11). Before, it does not: another
+        entry's key may still be pinned."""
+        signer = Signer(self._key(), self.flow_id) if getattr(self, "_key_handed", False) else None
+        return MiraClient(async_get_clientsession(self.hass), self._url, token or self._token, signer)
 
     def _model_client(self) -> MiraClient:
         return self._client()
@@ -652,6 +657,7 @@ class MiraConfigFlow(ConnectSteps, ModelSteps, AbstractOAuth2FlowHandler, domain
                     self._rejoin,
                     public_key=Signer(self._key(), "").public_key,
                 )
+                self._key_handed = True
                 await self._keep_token()
             handed = True
             await self._wait_ready()
