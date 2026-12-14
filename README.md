@@ -7,6 +7,8 @@ speaking and speaks up on her own when something needs your attention.
 📖 Guide: [Deutsch](https://github.com/miraassist/mira-app/blob/main/docs/guide/de.md) ·
 [English](https://github.com/miraassist/mira-app/blob/main/docs/guide/en.md)
 
+[![Support Mira on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Mira-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miraassist)
+
 <table>
 <tr>
 <td align="center" width="33%"><a href="https://www.youtube.com/watch?v=JRhG-fnupO0&list=PLEC8MZZ0-sKU"><img src="https://img.youtube.com/vi/JRhG-fnupO0/hqdefault.jpg" width="300" alt="Cooking together"></a><br><b>Cooking together</b><br>A recipe step by step, with questions in between</td>
@@ -105,6 +107,13 @@ Releases: the integration has its own version. Raise it in `custom_components/mi
 `custom_components/mira/manifest.json` and tag `vX.Y.Z`; the release workflow refuses a tag that does not match. It
 names the oldest Mira service it works with (`MIN_SERVICE` in `const.py`), raised only when an older service would
 fail; such a release says so first in its notes.
+
+## Support Mira
+
+Mira is free and open source, built in spare time. If she is useful in your home, you can support her development
+on [Ko-fi](https://ko-fi.com/miraassist):
+
+[![Support Mira on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Mira-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miraassist)
 
 ## License
 
