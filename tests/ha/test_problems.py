@@ -298,3 +298,37 @@ async def test_UC13_an_unknown_source_is_shown_neutrally(hass, aioclient_mock, e
     aioclient_mock.get(f"{AGENT_URL}/v1/status", json=_status())
     await entry.runtime_data.coordinator.async_refresh()
     assert registry.async_get_issue(DOMAIN, "problem_doorbell_Tür") is None
+
+
+async def test_LG38_the_integration_shows_a_problem_with_a_title_as_it_comes(hass, aioclient_mock, entry):
+    """A newer service sends the whole repair in the server language (docs/spec/i18n.md in miraassist/mira-app,
+    decision 14): shown through mira_text, which is only its placeholders."""
+    problem = dict(
+        PROBLEM, title="The skill abfall is not running", description="Mira started without it. x\n\nCheck it."
+    )
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": [problem]}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "skill_abfall")
+    assert issue is not None and issue.translation_key == "mira_text"
+    assert issue.translation_placeholders == {
+        "title": "The skill abfall is not running",
+        "description": "Mira started without it. x\n\nCheck it.",
+    }
+
+
+async def test_LG39_a_problem_without_a_title_keeps_todays_repair(hass, aioclient_mock, entry):
+    """An older service sends no title: the repair of its source, as before."""
+    problem = dict(PROBLEM, title="", description="")
+    aioclient_mock.get(
+        f"{AGENT_URL}/v1/status", json={"pending_messages": 0, "quiet_mode": False, "problems": [problem]}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "skill_abfall")
+    assert issue is not None and issue.translation_key == "skill_problem"
+    assert issue.translation_placeholders == {"name": "abfall", "text": PROBLEM["text"]}

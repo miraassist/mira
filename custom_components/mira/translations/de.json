@@ -620,6 +620,10 @@
     "pair_again": {
       "title": "Mira erkennt dieses Home Assistant nicht mehr",
       "description": "Der Mira-Service lehnt die Aufrufe von Home Assistant ab: Er kennt diese Verbindung nicht mehr, etwa weil Mira zurückgesetzt oder mit einem anderen Home Assistant verbunden wurde.\n\nEntferne Mira unter Einstellungen → Geräte & Dienste und füge sie erneut hinzu. Fragt der Dialog nach einem Kopplungscode, steht er in Miras Protokoll (mit der Home-Assistant-App: Einstellungen → Apps → Mira → Protokoll).\n\nDieser Hinweis verschwindet, sobald Mira die Aufrufe wieder annimmt."
+    },
+    "mira_text": {
+      "title": "{title}",
+      "description": "{description}"
     }
   },
   "exceptions": {

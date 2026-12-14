@@ -66,6 +66,9 @@ def _below(version: Any, minimum: Any) -> bool:
 # (docs/spec/main-in-file.md in miraassist/mira-app, decision 3).
 # "picture": Home Assistant cannot draw Mira's pictures, it has no image
 # generator (docs/spec/pictures.md in miraassist/mira-app, Errors).
+# The repair a newer service writes whole (docs/spec/i18n.md in
+# miraassist/mira-app, decision 14).
+ISSUE_TEXT = "mira_text"
 _PROBLEM_KEYS = {
     "skill": "skill_problem",
     "agent": "agent_problem",
@@ -102,6 +105,18 @@ _PROBLEM_PREFIXES = (
 def _repair(problem: dict[str, Any]) -> tuple[str, str, dict[str, str], str]:
     """The repair of a problem: its id, its translation, its placeholders,
     and what it did not know ("" when it knew everything)."""
+    issue_id, key, placeholders, unknown = _repair_of(problem)
+    # A newer service sends the whole repair in Home Assistant's server
+    # language (docs/spec/i18n.md in miraassist/mira-app, decision 14): shown
+    # as it comes, through a translation that is only its placeholders.
+    title, description = problem.get("title"), problem.get("description")
+    if isinstance(title, str) and title.strip() and isinstance(description, str) and description.strip():
+        return issue_id, ISSUE_TEXT, {"title": title.strip(), "description": description.strip()}, ""
+    return issue_id, key, placeholders, unknown
+
+
+def _repair_of(problem: dict[str, Any]) -> tuple[str, str, dict[str, str], str]:
+    """The repair of a problem from a service of before: by its source."""
     source = str(problem.get("source", "skill"))
     name = str(problem["name"])
     text = {"name": name, "text": str(problem.get("text", ""))}
