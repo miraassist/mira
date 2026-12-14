@@ -40,7 +40,11 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         "Mira",
         "mdi:robot-happy-outline",
         "teal",
-        {"de": ("Mira", "Aufgaben von Mira"), "en": ("Mira", "Mira's tasks")},
+        {
+            "de": ("Mira", "Aufgaben von Mira"),
+            "en": ("Mira", "Mira's tasks"),
+            "it": ("Mira", "Compiti di Mira"),
+        },
     ),
     LABEL_CONFIRM: (
         "mira_confirm",
@@ -49,6 +53,7 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         {
             "de": ("Mira: nachfragen", "Mira schaltet das erst, nachdem du es bestätigt hast."),
             "en": ("Mira: confirm first", "Mira only switches this after you confirmed."),
+            "it": ("Mira: chiedi prima", "Mira lo comanda solo dopo che hai confermato."),
         },
     ),
     LABEL_ONCE: (
@@ -58,6 +63,7 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         {
             "de": ("Mira: einmalig", "Läuft einmal und räumt sich dann auf (Schlaf-Timer)."),
             "en": ("Mira: once", "Runs once and then removes itself (sleep timer)."),
+            "it": ("Mira: una volta", "Si esegue una volta e poi si elimina da sola (timer di spegnimento)."),
         },
     ),
     LABEL_ALARM: (
@@ -67,6 +73,7 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         {
             "de": ("Mira: Wecker", "Ein Wecker, den Mira gestellt hat."),
             "en": ("Mira: alarm", "An alarm Mira set."),
+            "it": ("Mira: sveglia", "Una sveglia impostata da Mira."),
         },
     ),
     LABEL_PRIVATE: (
@@ -76,6 +83,7 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         {
             "de": ("Mira: privater Bereich", "Gespräche und Pläne aus diesem Bereich bleiben hier."),
             "en": ("Mira: private area", "Conversations and plans from this area stay here."),
+            "it": ("Mira: area privata", "Le conversazioni e i piani di quest'area restano qui."),
         },
     ),
     LABEL_DONT_WATCH: (
@@ -85,6 +93,7 @@ _LABELS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
         {
             "de": ("Mira: nicht überwachen", "Mira lässt das in ihren Wächtern für Gruppen aus."),
             "en": ("Mira: don't watch", "Mira leaves this out of her group watches."),
+            "it": ("Mira: non sorvegliare", "Mira lo esclude dalle sue sorveglianze di gruppo."),
         },
     ),
 }

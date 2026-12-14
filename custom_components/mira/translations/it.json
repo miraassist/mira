@@ -1,0 +1,649 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega Mira",
+        "description": "Di solito Home Assistant trova Mira da solo e la mostra sotto **Rilevato**. Altrimenti inserisci l'indirizzo del computer su cui gira Mira, con la porta 8787. Sullo stesso computer di Home Assistant è `http://localhost:8787`.\n\nNon hai ancora Mira? Basta una riga di Docker, senza file di configurazione: [installazione in tre passi]({guide}).",
+        "data": {
+          "url": "Indirizzo di Mira"
+        }
+      },
+      "confirm": {
+        "title": "Aggiungi Mira",
+        "description": "Mira trovata su {url}. Fai clic su Avanti per configurarla.",
+        "submit": "Avanti"
+      },
+      "pair": {
+        "title": "Codice di abbinamento",
+        "description": "Questa Mira è stata abbinata a un altro Home Assistant. Per abbinarla ti serve il **codice di abbinamento**. Si trova nel registro di Mira:\n\n- Mira come app di Home Assistant: **Impostazioni → Applicazioni → Mira → Registro**\n- Mira come container Docker: `docker logs mira`\n\nIl codice ha questo aspetto: `ABCD-EFGH-JKMN`.",
+        "data": {
+          "code": "Codice di abbinamento"
+        },
+        "submit": "Avanti"
+      },
+      "token": {
+        "title": "Token di accesso di Mira",
+        "description": "Questa Mira ha il suo token di accesso nel file `mira.yaml` (`server.token`). Inserisci qui quel token.",
+        "data": {
+          "token": "Token di accesso"
+        }
+      },
+      "model_source": {
+        "title": "Modello di IA (LLM)",
+        "description": "Mira ha bisogno di un modello di IA (LLM) per pensare. Da dove viene?\n\n- **OpenAI, Gemini, …**: ti serve una chiave del fornitore.\n- **Server proprio**: ad es. LM Studio, Ollama o llama.cpp, con il suo indirizzo.{error}",
+        "data": {
+          "source": "Modello di IA da"
+        }
+      },
+      "model_key": {
+        "title": "Chiave per {provider}",
+        "description": "Inserisci la tua chiave API per {provider}. La trovi nel tuo account presso il fornitore. Va solo a Mira e non viene più mostrata.{error}",
+        "data": {
+          "api_key": "Chiave API"
+        }
+      },
+      "model_server": {
+        "title": "Server proprio",
+        "description": "L'indirizzo del server **come lo vede Mira**, con `/v1` alla fine, ad es. `http://192.168.1.30:1234/v1`. `localhost` è il computer su cui gira Mira. Una chiave solo se il server la chiede.{error}",
+        "data": {
+          "base_url": "Indirizzo",
+          "api_key": "Chiave (facoltativa)"
+        }
+      },
+      "model": {
+        "title": "Scegli il modello",
+        "description": "Questi sono i modelli offerti da {server}. Mira prova il modello con una breve richiesta prima di tenerlo; sul tuo server può volerci un minuto mentre il modello si carica.{error}",
+        "data": {
+          "model": "Modello"
+        }
+      },
+      "assistants": {
+        "title": "Usa Mira in",
+        "data": {
+          "pipelines": "Assistenti"
+        },
+        "submit": "Avanti"
+      },
+      "summary": {
+        "title": "Configura Mira",
+        "description": "{status}{error}",
+        "menu_options": {
+          "model_source": "Scegli il modello di IA (LLM)",
+          "assistants": "Usa Mira in",
+          "pair": "Inserisci il codice di abbinamento",
+          "finish": "Inizia a usare Mira"
+        }
+      },
+      "finish": {
+        "title": "Accesso per Mira",
+        "description": "Mira crea i tuoi compiti e i tuoi timer come automazioni, proprio come si fa nell'editor delle automazioni. In Home Assistant solo un amministratore può farlo. Con il token Mira può anche modificare le automazioni che hai creato tu nell'editor; elimina solo quelle che ha creato lei. Il token in sé permette tutto ciò che può fare un amministratore. Nel tuo profilo, sotto **Sicurezza → Token di accesso a lungo termine**, fai clic su **Crea token**, chiamalo ad esempio “Mira” e incollalo qui. Puoi revocarlo lì in qualsiasi momento; Mira ne chiederà poi uno nuovo sotto Riparazioni.",
+        "data": {
+          "token": "Token"
+        },
+        "submit": "Inizia a usare Mira"
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile raggiungere Mira a questo indirizzo.",
+      "invalid_auth": "Mira ha rifiutato il token.",
+      "bad_code": "Il codice di abbinamento è sbagliato o già usato. Si trova nel registro di Mira. Dopo cinque tentativi sbagliati non funziona più; allora aiuta solo azzerare i dati di Mira (vedi la guida).",
+      "setup_failed": "La configurazione non è riuscita: {error}",
+      "model_unreachable": "Mira non riesce a raggiungere questo indirizzo. Controllalo come lo vede Mira; un server su un altro computer deve accettare connessioni dalla rete.{error}",
+      "model_bad_key": "Il fornitore ha rifiutato la chiave. Controllala e inseriscila di nuovo.{error}",
+      "model_no_model": "Il server non conosce questo modello, oppure non è caricato.{error}",
+      "model_no_tools": "Il modello ha risposto, ma non usa gli strumenti. A Mira servono per comandare i dispositivi e cercare informazioni; scegli un altro modello.{error}",
+      "model_server_error": "Il server ha risposto con un errore.{error}",
+      "invalid_token": "Home Assistant non conosce questo token.",
+      "token_not_long_lived": "Questo non è un token di accesso a lungo termine.",
+      "token_not_admin": "Questo token non appartiene a un amministratore."
+    },
+    "abort": {
+      "already_configured": "Questa Mira è già configurata.",
+      "no_id": "Mira si è annunciata senza il suo id o il suo indirizzo; aggiorna Mira.",
+      "not_proven": "Una Mira si è annunciata a un nuovo indirizzo, ma non ha potuto dimostrare di essere la tua. L'indirizzo resta com'è.",
+      "setup_failed": "La configurazione non è riuscita: {error}",
+      "connected": "Collegata. Mira mantiene la connessione.",
+      "connect_failed": "Mira non ha potuto accettare la connessione; vedi il registro.",
+      "limited": "Mira non riesce a leggere le sue impostazioni: il file mira.yaml non si può leggere. Il registro di Mira dice cosa non va (per l'app Mira sotto Impostazioni → Applicazioni → Mira → Registro, per Docker docker logs mira). Correggi il file; Mira poi riparte da sola. Dopo aggiungi di nuovo Mira qui."
+    },
+    "flow_title": "{name} ({host})",
+    "create_entry": {
+      "default": "Mira è configurata e risponde negli assistenti che hai scelto.\n\nCosa Mira può vedere e comandare lo decidi sotto **Impostazioni → Assistenti vocali → Esponi**."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mira",
+        "menu_options": {
+          "general": "Generale",
+          "model": "Modello di IA (LLM)",
+          "persons": "Impostazioni per le persone",
+          "satellites": "Impostazioni per i satelliti",
+          "characters": "Personaggi"
+        }
+      },
+      "general": {
+        "title": "Generale",
+        "data": {
+          "timeout": "Tempo massimo di risposta (secondi)",
+          "sidebar": "Mostra nella barra laterale",
+          "own_message_hold": "Minuti prima che un messaggio che hai lasciato arrivi nella tua stanza",
+          "web_search": "Ricerca sul web"
+        },
+        "data_description": {
+          "timeout": "Dopo questo tempo il satellite dice un breve messaggio di errore invece di restare in silenzio.",
+          "sidebar": "L'interfaccia web di Mira come pagina in Home Assistant; chi non è amministratore vede solo la propria memoria, quella della casa e la guida. Ogni utente può anche nasconderla nella propria barra laterale.",
+          "own_message_hold": "Per quanto tempo un messaggio che lasci su un altoparlante non viene annunciato nella stessa stanza: ci sei tu. Le altre stanze lo ricevono subito. 0 significa nessuna attesa.",
+          "web_search": "Mira cerca sul web ciò che non può sapere: orari di apertura, risultati, notizie. Disattivala se usi un'altra ricerca."
+        },
+        "description": "La personalità di Mira, e quella di ogni altro personaggio, ora si trova sotto Configura → Personaggi."
+      },
+      "persons": {
+        "title": "Impostazioni per le persone",
+        "description": "Ogni persona in Home Assistant è una persona anche per Mira. Espandine una e imposta ciò che serve in più a Mira; viene salvato sulla persona stessa. Se lasci vuoto, non ci sono impostazioni. {error}",
+        "data": {
+          "alone_is_me": "Quando sono solo in casa, i satelliti sono io",
+          "channels": "Canali",
+          "accept_from": "Accetta messaggi da"
+        },
+        "data_description": {
+          "alone_is_me": "Quando sei l'unica persona in casa, Mira tratta i satelliti vocali come se fossero te: la tua memoria, i tuoi messaggi privati.",
+          "channels": "Destinazioni di notifica di questa persona, in ordine: ad es. una chat dell'integrazione Telegram di HA, l'app complementare. I messaggi personali vanno alla prima che funziona; una chat Telegram qui è anche il modo in cui Mira riconosce la persona quando scrive.",
+          "accept_from": "Messaggi da persone; quelli di Mira stessa (compiti, promemoria, avvisi) arrivano sempre."
+        }
+      },
+      "satellites": {
+        "title": "Impostazioni per i satelliti",
+        "description": "Ogni satellite Assist con un'area parla nella sua area; una stanza può averne diversi, uno dei quali è il satellite principale. Espandine uno e imposta ciò che serve in più; viene salvato sul satellite stesso, la stanza è la sua area. {error}",
+        "data": {
+          "presence": "Sensori di movimento",
+          "morning": "Annuncia all'ingresso",
+          "indicator": "Indicatore (ad es. anello LED)",
+          "primary": "Satellite principale nella stanza"
+        },
+        "data_description": {
+          "presence": "Un movimento su uno qualsiasi di essi avvia un annuncio, ad es. ingresso e soggiorno.",
+          "morning": "Quando uno dei sensori di movimento nota che qualcuno entra, Mira dice cosa c'è in attesa. Disattivato: lo dice solo se le viene chiesto o dopo una risposta (\"A proposito …\"). L'indicatore (anello LED o sovrimpressione) lo mostra in ogni caso.",
+          "indicator": "Mostra i messaggi in attesa, ad es. l'anello LED del satellite.",
+          "primary": "Con più satelliti in una stanza: questo parla quando non è chiaro quale dovrebbe farlo, ad es. un messaggio per la stanza."
+        }
+      },
+      "model_server": {
+        "title": "Server proprio",
+        "description": "L'indirizzo del server **come lo vede Mira**, con `/v1` alla fine, ad es. `http://192.168.1.30:1234/v1`. `localhost` è il computer su cui gira Mira. Una chiave solo se il server la chiede.{error}",
+        "data": {
+          "base_url": "Indirizzo",
+          "api_key": "Chiave (facoltativa)"
+        }
+      },
+      "model": {
+        "title": "Scegli il modello",
+        "description": "Questi sono i modelli offerti da {server}. Mira prova il modello prima di tenerlo, poi riparte con esso.{error}",
+        "data": {
+          "model": "Modello"
+        }
+      },
+      "model_source": {
+        "title": "Modello di IA (LLM)",
+        "description": "Mira ha bisogno di un modello di IA (LLM) per pensare. Da dove viene?\n\n- **OpenAI, Gemini, …**: ti serve una chiave del fornitore.\n- **Server proprio**: ad es. LM Studio, Ollama o llama.cpp, con il suo indirizzo.{error}",
+        "data": {
+          "source": "Modello di IA da"
+        }
+      },
+      "model_key": {
+        "title": "Chiave per {provider}",
+        "description": "Inserisci la tua chiave API per {provider}. La trovi nel tuo account presso il fornitore. Va solo a Mira e non viene più mostrata.{error}",
+        "data": {
+          "api_key": "Chiave API"
+        }
+      },
+      "characters": {
+        "title": "Personaggi",
+        "description": "Mira e i suoi personaggi: espandine uno per cambiarne la personalità, il modello e se comanda la casa. I nuovi personaggi si aggiungono e si rimuovono sulla pagina di Mira (barra laterale → Mira → Configurazione → Personaggi). {error}"
+      }
+    },
+    "error": {
+      "invalid_config": "Mira l'ha rifiutato: {error}",
+      "cannot_connect": "Impossibile raggiungere Mira a questo indirizzo.",
+      "setup_failed": "La configurazione non è riuscita: {error}",
+      "model_unreachable": "Mira non riesce a raggiungere questo indirizzo. Controllalo come lo vede Mira; un server su un altro computer deve accettare connessioni dalla rete.{error}",
+      "model_bad_key": "Il fornitore ha rifiutato la chiave. Controllala e inseriscila di nuovo.{error}",
+      "model_no_model": "Il server non conosce questo modello, oppure non è caricato.{error}",
+      "model_no_tools": "Il modello ha risposto, ma non usa gli strumenti. A Mira servono per comandare i dispositivi e cercare informazioni; scegli un altro modello.{error}",
+      "model_server_error": "Il server ha risposto con un errore.{error}"
+    },
+    "abort": {
+      "not_loaded": "La voce di Mira non è caricata.",
+      "no_persons": "In Home Assistant non ci sono ancora persone.",
+      "no_satellites": "Non c'è nessun satellite Assist con un'area.",
+      "no_characters": "Questo servizio Mira non conosce ancora i personaggi; aggiornalo.",
+      "cannot_connect": "Impossibile raggiungere Mira a questo indirizzo."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_messages": {
+        "name": "Messaggi in attesa"
+      }
+    },
+    "switch": {
+      "quiet_mode": {
+        "name": "Modalità silenziosa"
+      }
+    },
+    "button": {
+      "compact_profile": {
+        "name": "Compatta il profilo"
+      }
+    },
+    "notify": {
+      "notify_house": {
+        "name": "Casa"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Invia messaggio",
+      "description": "Mette in coda un messaggio. Mira lo annuncia su un satellite quando qualcuno è in una stanza, oppure lo invia in privato.",
+      "fields": {
+        "text": {
+          "name": "Testo",
+          "description": "Cosa dire, una o due frasi parlate."
+        },
+        "details": {
+          "name": "Dettagli",
+          "description": "La versione lunga, per le domande successive."
+        },
+        "importance": {
+          "name": "Importanza",
+          "description": "0 non vale la pena dirlo, 1 a proposito, 2 importante oggi, 3 urgente."
+        },
+        "receiver": {
+          "name": "Destinatario",
+          "description": "house, oppure una persona: l'id della persona in HA (ad es. anna)."
+        },
+        "confidentiality": {
+          "name": "Riservatezza",
+          "description": "I messaggi riservati vengono detti ad alta voce solo se l'impostazione di Mira lo permette, altrimenti vengono inviati in privato."
+        },
+        "dedupe_key": {
+          "name": "Chiave anti-duplicato",
+          "description": "Un messaggio aperto con la stessa chiave viene aggiornato invece di essere duplicato."
+        },
+        "expires_in": {
+          "name": "Scade tra",
+          "description": "Durata come 12h; dopo il messaggio viene scartato. Predefinito 24h."
+        },
+        "task": {
+          "name": "Compito",
+          "description": "L'id dell'automazione ({{ this.attributes.id }}): il messaggio compare nel registro del compito."
+        }
+      }
+    },
+    "assess": {
+      "name": "Valuta",
+      "description": "Mira valuta ciò che è successo rispetto all'obiettivo, con i dati che cerca e riassume; se ne vale la pena, formula un messaggio e lo recapita come qualsiasi altro. Restituisce importance, spoken e message_id.",
+      "fields": {
+        "goal": {
+          "name": "Obiettivo",
+          "description": "A cosa serve questo compito, con le parole dell'utente."
+        },
+        "observation": {
+          "name": "Osservazione",
+          "description": "Cosa è successo, di solito con dei template."
+        },
+        "data": {
+          "name": "Dati",
+          "description": "Elenco di voci con entity_id e view; view state, same_hour (l'ultima ora rispetto alla stessa ora negli ultimi 14 giorni) day (oggi finora rispetto agli stessi giorni della settimana) oppure upcoming (gli eventi di un calendario fino alla fine di domani)."
+        },
+        "memory": {
+          "name": "Memoria",
+          "description": "relevant: profilo e fatti pertinenti; profile; none."
+        },
+        "cooldown": {
+          "name": "Pausa",
+          "description": "Come 6h: in questo intervallo il compito segnala di nuovo solo se diventa più importante."
+        },
+        "notify": {
+          "name": "Notifica",
+          "description": "Disattivato: solo il giudizio, nessun messaggio (prova a vuoto)."
+        },
+        "receiver": {
+          "name": "Destinatario",
+          "description": "house, oppure una persona: l'id della persona in HA (ad es. anna)."
+        },
+        "confidentiality": {
+          "name": "Riservatezza",
+          "description": "I messaggi riservati vengono detti ad alta voce solo se l'impostazione di Mira lo permette."
+        },
+        "dedupe_key": {
+          "name": "Chiave anti-duplicato",
+          "description": "Un messaggio aperto con la stessa chiave viene aggiornato invece di essere duplicato."
+        },
+        "expires_in": {
+          "name": "Scade tra",
+          "description": "Durata come 12h. Predefinito 12h."
+        },
+        "task": {
+          "name": "Compito",
+          "description": "L'id dell'automazione ({{ this.attributes.id }}): i suoi giudizi condividono un registro e i verdetti precedenti."
+        }
+      }
+    },
+    "decide": {
+      "name": "Decidi",
+      "description": "Mira risponde a una domanda sì/no con i dati che cerca; nessun messaggio. Da usare con response_variable e una condizione template.",
+      "fields": {
+        "question": {
+          "name": "Domanda",
+          "description": "Una domanda sì/no."
+        },
+        "observation": {
+          "name": "Osservazione",
+          "description": "Cosa è successo, di solito con dei template."
+        },
+        "data": {
+          "name": "Dati",
+          "description": "Elenco di voci con entity_id e view, come per Valuta."
+        },
+        "memory": {
+          "name": "Memoria",
+          "description": "relevant, profile oppure none."
+        },
+        "task": {
+          "name": "Compito",
+          "description": "L'id dell'automazione ({{ this.attributes.id }})."
+        }
+      }
+    },
+    "agent": {
+      "name": "Agente",
+      "description": "Esegue uno degli agenti di Mira. Attende la sua risposta (usa response_variable), oppure con mode async restituisce subito un id di chiamata; il risultato arriva poi come evento mira_agent_done o come messaggio. Con skill invece di agent avvia il thread di quella skill come se il destinatario l'avesse chiesto a voce.",
+      "fields": {
+        "agent": {
+          "name": "Agente",
+          "description": "Il nome dell'agente, come delegate. Lascialo vuoto se indichi una skill."
+        },
+        "skill": {
+          "name": "Skill",
+          "description": "Invece di un agente: la skill il cui thread si avvia, come recherche. Allora vanno con essa solo input e receiver."
+        },
+        "input": {
+          "name": "Input",
+          "description": "Ciò che riceve l'agente, come oggetto; per un agente che accetta testo, il campo input con il testo. Con skill: ciò che viene chiesto, come testo."
+        },
+        "mode": {
+          "name": "Modalità",
+          "description": "sync attende la risposta, async ritorna subito."
+        },
+        "timeout": {
+          "name": "Tempo massimo",
+          "description": "Quanto attende sync, in secondi."
+        },
+        "on_timeout": {
+          "name": "Allo scadere del tempo",
+          "description": "cancel termina l'esecuzione, run_on la lascia finire e recapita il risultato più tardi."
+        },
+        "delivery": {
+          "name": "Recapito",
+          "description": "event genera mira_agent_done, message lo comunica al destinatario."
+        },
+        "receiver": {
+          "name": "Destinatario",
+          "description": "Per message: una persona oppure house. Con skill: per chi è il thread, una persona o una stanza (l'id della sua area), oppure house."
+        }
+      }
+    },
+    "agent_result": {
+      "name": "Risultato dell'agente",
+      "description": "Legge un'esecuzione tramite il suo id di chiamata: stato e risultato. Un'esecuzione viene conservata per 60 minuti dopo la fine.",
+      "fields": {
+        "call_id": {
+          "name": "Id di chiamata",
+          "description": "L'id di chiamata restituito da mira.agent."
+        }
+      }
+    },
+    "agent_cancel": {
+      "name": "Annulla agente",
+      "description": "Termina un'esecuzione in corso.",
+      "fields": {
+        "call_id": {
+          "name": "Id di chiamata",
+          "description": "L'id di chiamata restituito da mira.agent."
+        }
+      }
+    },
+    "check": {
+      "name": "Controlla",
+      "description": "Mira controlla una volta se le finestre e le porte (oppure le luci o i sensori di movimento) della casa, o di aree e piani, sono chiuse, come le vedono le sue sorveglianze. Se qualcosa è aperto, crea una voce per il destinatario; l'elenco torna come risposta (open, unreadable, checked).",
+      "fields": {
+        "scope": {
+          "name": "Tipo",
+          "description": "openings (finestre e porte, predefinito), lights oppure motion."
+        },
+        "areas": {
+          "name": "Aree",
+          "description": "Solo queste aree (insieme ai piani); nessuna per tutta la casa."
+        },
+        "floors": {
+          "name": "Piani",
+          "description": "Solo questi piani (insieme alle aree); nessuno per tutta la casa."
+        },
+        "receiver": {
+          "name": "Destinatario",
+          "description": "house (predefinito), oppure una persona: l'id della persona in HA (ad es. anna)."
+        },
+        "notify": {
+          "name": "Voce",
+          "description": "Crea una voce per il destinatario quando qualcosa è aperto (attivo per impostazione predefinita)."
+        }
+      }
+    },
+    "ack_message": {
+      "name": "Conferma messaggio",
+      "description": "Segna un messaggio di Mira come fatto, come sulla pagina di Mira; per un messaggio urgente Mira poi non chiama più nessuno. Per le automazioni che reagiscono a un messaggio urgente, ad es. dopo una chiamata o un SMS.",
+      "fields": {
+        "message_id": {
+          "name": "Messaggio",
+          "description": "L'id del messaggio, ad es. dall'evento mira_urgent_unacknowledged."
+        }
+      }
+    }
+  },
+  "selector": {
+    "confidentiality": {
+      "options": {
+        "normal": "Normale",
+        "confidential": "Riservato"
+      }
+    },
+    "accept_from": {
+      "options": {
+        "all": "Tutti (anche chi è a un satellite)",
+        "persons": "Solo le persone che Mira riconosce",
+        "none": "Nessuno"
+      }
+    }
+  },
+  "issues": {
+    "urgent_call_no_contact": {
+      "title": "Mira non può telefonare a {name} per i messaggi urgenti",
+      "description": "Per un messaggio urgente Mira telefona a {name}, ma nella rubrica del FRITZ!Box non c'è nessun contatto chiamato “{name}”.\n\nAggiungi lì un contatto con quel nome. Questo messaggio scompare da qui non appena Mira lo trova."
+    },
+    "urgent_call_several": {
+      "title": "Mira non può telefonare a {name} per i messaggi urgenti",
+      "description": "Per un messaggio urgente Mira telefona a {name}, ma nella rubrica del FRITZ!Box corrispondono più contatti: {names}.\n\nRinominali in modo che ne corrisponda uno solo. Questo messaggio scompare da qui non appena Mira ne trova esattamente uno."
+    },
+    "urgent_call_no_number": {
+      "title": "Mira non può telefonare a {name} per i messaggi urgenti",
+      "description": "Per un messaggio urgente Mira telefona a {name}, ma il contatto “{contact}” nella rubrica del FRITZ!Box non ha un numero che si possa chiamare.\n\nAggiungi un numero di telefono al contatto. Questo messaggio scompare da qui non appena Mira lo trova."
+    },
+    "urgent_call_problem": {
+      "title": "Mira non può telefonare a {name} per i messaggi urgenti",
+      "description": "{text}"
+    },
+    "mira_problem": {
+      "title": "Mira segnala un problema: {name}",
+      "description": "{text}\n\nIl registro di Mira può dire di più. Un aggiornamento dell'integrazione Mira mostra questo messaggio per intero."
+    },
+    "skill_problem": {
+      "title": "La skill {name} non è in esecuzione",
+      "description": "Mira è partita senza di essa. {text}\n\nControlla le impostazioni della skill sulla pagina di Mira (Capacità → Skill) o la sua voce sotto skills in mira.yaml. Il problema scompare da qui non appena Mira è stata riavviata e la skill parte."
+    },
+    "agent_problem": {
+      "title": "L'agente {name} non è in esecuzione",
+      "description": "Mira è partita senza di esso. {text}\n\nModifica la sua descrizione sotto agents in mira.yaml o nella sua skill. Il problema scompare da qui non appena Mira è stata riavviata e l'agente parte."
+    },
+    "config_problem": {
+      "title": "Mira non riesce a leggere le sue impostazioni",
+      "description": "{text}\n\nCorreggi il file mira.yaml nel punto indicato. Fino ad allora Mira non risponde alle richieste. Non appena il file si può leggere, Mira riparte da sola e questo messaggio scompare."
+    },
+    "registry_problem": {
+      "title": "Mira non riesce a leggere alcune voci di Home Assistant",
+      "description": "{text}\n\nUn'integrazione salva lì qualcosa che Mira non si aspetta. Mira funziona con tutto il resto. Controlla sotto Impostazioni → Dispositivi e servizi a quale integrazione appartengono i dispositivi o le entità indicati, e aggiornala. Il messaggio scompare da qui non appena Mira riesce a leggerli."
+    },
+    "ha_problem": {
+      "title": "Mira non riceve la descrizione della casa",
+      "description": "Fino ad allora Mira non risponde. {text}\n\nMira la riceve dall'integrazione Model Context Protocol di Home Assistant. Controlla sotto Impostazioni → Dispositivi e servizi che sia configurata e in funzione. Il messaggio scompare da qui non appena Mira riceve di nuovo la descrizione."
+    },
+    "hook_problem": {
+      "title": "La regola {name} non è attiva",
+      "description": "Mira è partita senza di essa. {text}\n\nModifica il file nella cartella hooks accanto a mira.yaml. Il problema scompare da qui non appena il file si carica."
+    },
+    "satellite_no_area": {
+      "title": "Mira non sa dove si trova {name}",
+      "description": "{name} non ha un'area in Home Assistant, quindi Mira non conosce la sua stanza. Puoi parlarci, ma Mira non parla lì di sua iniziativa, il suo anello non mostra nulla, per un timer, la radio o la musica lì bisogna nominare la stanza, e la musica nella stanza non si abbassa mentre ci parli.\n\n[Apri {name}]({link}) e scegli un'area nelle sue impostazioni. Questo messaggio scompare non appena ha un'area."
+    },
+    "backup_missing_unreachable": {
+      "title": "Mira non era nell'ultimo backup",
+      "description": "Home Assistant ha fatto il suo backup, ma Mira non era raggiungibile, quindi ciò che ricorda, i suoi messaggi e le sue impostazioni non ci sono.\n\nControlla che Mira sia in funzione (Impostazioni → Dispositivi e servizi → Mira). Questo messaggio scompare con il prossimo backup che contiene Mira."
+    },
+    "backup_missing_old": {
+      "title": "Mira non era nell'ultimo backup",
+      "description": "Questa versione di Mira non può ancora essere inclusa nei backup, quindi ciò che ricorda, i suoi messaggi e le sue impostazioni non sono nel backup di Home Assistant.\n\nAggiorna Mira. Questo messaggio scompare con il prossimo backup che contiene Mira."
+    },
+    "backup_missing_error": {
+      "title": "Mira non era nell'ultimo backup",
+      "description": "Home Assistant ha fatto il suo backup, ma non è stato possibile aggiungervi i dati di Mira: {error}\n\nQuesto messaggio scompare con il prossimo backup che contiene Mira."
+    },
+    "restore_backup": {
+      "title": "Ripristina i dati di Mira",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ripristinare i dati di Mira del {date}?",
+            "description": "Home Assistant è stato ripristinato da un backup che contiene i dati di Mira del {date} (Mira {version}). Il ripristino sostituisce ciò che Mira ricorda ora, i suoi messaggi, thread, impostazioni e le tue skill con quelli del backup; Mira si riavvia per un momento.",
+            "menu_options": {
+              "restore": "Ripristina",
+              "discard": "Lascia Mira com'è"
+            }
+          },
+          "failed": {
+            "title": "Mira non l'ha ripristinato",
+            "description": "{reason}\n\nNon è stato modificato nulla. Il backup resta qui; puoi riprovare."
+          }
+        }
+      }
+    },
+    "mail_calendar": {
+      "title": "Mira ha bisogno del calendario “{name}”",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Creare il calendario “{name}”?",
+            "description": "Mira inserisce ciò che annunciano le email di “{name}” in un calendario con lo stesso nome. Fai clic su Invia per crearlo; Mira lo usa poi anche per le risposte."
+          },
+          "failed": {
+            "title": "Il calendario non è stato creato",
+            "description": "Impossibile creare il calendario: {reason}\n\nNon è stato modificato nulla; puoi riprovare."
+          }
+        },
+        "abort": {
+          "calendar_not_exposed": "Il calendario “{name}” è stato creato, ma Mira non lo vede ancora. Attivalo per Assist sotto Impostazioni → Assistenti vocali → Esponi."
+        }
+      }
+    },
+    "new_access": {
+      "title": "Mira non ha più accesso",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dai a Mira un nuovo accesso",
+            "description": "L'accesso di Mira a Home Assistant non funziona più: il token è stato revocato, oppure il suo utente non è più amministratore. Finché non gliene dai uno nuovo, ciò che Home Assistant rifiuta non riesce, come nuovi compiti e timer.\n\nMira crea i tuoi compiti e i tuoi timer come automazioni, proprio come si fa nell'editor delle automazioni. In Home Assistant solo un amministratore può farlo. Con il token Mira può anche modificare le automazioni che hai creato tu nell'editor; elimina solo quelle che ha creato lei. Il token in sé permette tutto ciò che può fare un amministratore. Nel tuo profilo, sotto **Sicurezza → Token di accesso a lungo termine**, fai clic su **Crea token**, chiamalo ad esempio “Mira” e incollalo qui. Puoi revocarlo lì in qualsiasi momento; Mira ne chiederà poi uno nuovo sotto Riparazioni.",
+            "data": {
+              "token": "Token"
+            }
+          },
+          "failed": {
+            "title": "Mira non ha accettato il nuovo accesso",
+            "description": "{reason}\n\nNon è stato modificato nulla; puoi riprovare."
+          }
+        },
+        "error": {
+          "invalid_token": "Home Assistant non conosce questo token.",
+          "token_not_long_lived": "Questo non è un token di accesso a lungo termine.",
+          "token_not_admin": "Questo token non appartiene a un amministratore."
+        }
+      }
+    },
+    "model_problem": {
+      "title": "Il modello di IA {name} di Mira ha un problema",
+      "description": "{text}\n\nControlla il modello sulla pagina di Mira sotto Modelli. Il messaggio scompare da qui non appena il modello risponde di nuovo."
+    },
+    "model_file_problem": {
+      "title": "Mira non riesce a spostare il suo modello di IA in mira.yaml",
+      "description": "{text}\n\nMira continua a funzionare con il modello di IA come prima, ma non lo si può ancora cambiare sulla pagina di Mira. Rendi scrivibile il file mira.yaml, poi riavvia Mira. Il messaggio scompare non appena il modello è nel file."
+    },
+    "picture_problem": {
+      "title": "Mira non sa disegnare immagini",
+      "description": "{text}\n\nConfigura in Home Assistant un'integrazione di IA che sappia generare immagini, poi sceglila sotto Impostazioni → Sistema → IA → Attività di generazione immagine. Il problema scompare da qui non appena Mira ha disegnato un'immagine."
+    },
+    "routines_problem": {
+      "title": "Troppo poca cronologia per le abitudini",
+      "description": "{text}\n\nMira riconosce le abitudini dalla cronologia di Home Assistant. Dopo che hai aumentato l'impostazione, Home Assistant ha bisogno di tre settimane per raccogliere così tanta cronologia; poi il problema scompare da solo."
+    },
+    "service_too_old": {
+      "title": "Aggiorna il servizio Mira",
+      "description": "Questa integrazione Mira ha bisogno del servizio Mira nella versione {minimum} o più recente; è in esecuzione la {service}. Aggiorna il servizio Mira: imposta l'immagine del suo container su {minimum} o più recente e riavvialo.\n\nQuesto messaggio scompare non appena il servizio è abbastanza recente."
+    },
+    "service_too_old_app": {
+      "title": "Aggiorna l'app Mira",
+      "description": "Questa integrazione Mira ha bisogno del servizio Mira nella versione {minimum} o più recente; l'app Mira esegue la {service}. Aggiorna l'app Mira sotto Impostazioni → Aggiornamenti. Se l'aggiornamento non viene ancora proposto, compare entro pochi minuti.\n\nQuesto messaggio scompare non appena l'app è abbastanza recente."
+    },
+    "integration_too_old": {
+      "title": "Aggiorna l'integrazione Mira",
+      "description": "Il servizio Mira ha bisogno dell'integrazione Mira nella versione {minimum} o più recente; questa è la {integration}. Aggiorna l'integrazione sotto Impostazioni → Aggiornamenti e riavvia Home Assistant.\n\nQuesto messaggio scompare non appena l'integrazione è abbastanza recente."
+    },
+    "pair_again": {
+      "title": "Mira non riconosce più questo Home Assistant",
+      "description": "Il servizio Mira rifiuta le chiamate di Home Assistant: non conosce più questa connessione, ad esempio dopo che Mira è stata azzerata o collegata a un altro Home Assistant.\n\nRimuovi Mira sotto Impostazioni → Dispositivi e servizi e aggiungila di nuovo. Se la finestra chiede un codice di abbinamento, si trova nel registro di Mira (con l'app di Home Assistant: Impostazioni → Applicazioni → Mira → Registro).\n\nQuesto messaggio scompare non appena Mira accetta di nuovo le chiamate."
+    },
+    "mira_text": {
+      "title": "{title}",
+      "description": "{description}"
+    }
+  },
+  "exceptions": {
+    "check_needs_update": {
+      "message": "Mira può farlo solo dopo un aggiornamento del servizio Mira."
+    },
+    "check_failed": {
+      "message": "Mira non ha potuto controllare: {error}"
+    },
+    "skill_needs_update": {
+      "message": "Mira può farlo solo dopo un aggiornamento del servizio Mira."
+    },
+    "skill_failed": {
+      "message": "Mira non ha potuto avviare {skill}: {error}"
+    },
+    "ack_unknown_message": {
+      "message": "Mira non conosce nessun messaggio con l'id {message_id}."
+    },
+    "ack_failed": {
+      "message": "Mira non ha potuto confermare il messaggio: {error}"
+    }
+  }
+}

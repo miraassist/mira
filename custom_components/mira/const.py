@@ -39,11 +39,13 @@ CONF_SIDEBAR = "sidebar"
 ERROR_TEXT = {
     "de": "Ich kann gerade nicht antworten. Bitte versuch es gleich noch einmal.",
     "en": "I can't answer right now. Please try again in a moment.",
+    "it": "Ora non riesco a rispondere. Riprova tra un momento.",
 }
 # Ends a spoken answer whose connection to the service broke off after part of it.
 BROKEN_TEXT = {
     "de": "Da ist etwas schiefgegangen.",
     "en": "Something went wrong.",
+    "it": "Qualcosa è andato storto.",
 }
 
 # Fired by the service once it is connected after its start: the integration

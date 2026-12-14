@@ -107,11 +107,23 @@ WORDS = {
         "failed": "Pairing did not work: {error}",
         "not_started": "Mira is paired but does not start: {error}. Mira's log says why (for the Mira app under Settings → Apps → Mira → Log, for Docker docker logs mira). Then add Mira here again; no pairing code is needed.",
     },
+    "it": {
+        "custom": "Server proprio (inserisci il suo indirizzo)",
+        "keeps": "resta {model}",
+        "none": "nessuno (più tardi sotto Impostazioni → Assistenti vocali)",
+        "code": "Codice di abbinamento",
+        "model": "Modello di IA",
+        "answers": "Usa Mira in",
+        "missing": "manca ancora",
+        "bad_code": "Il codice di abbinamento è sbagliato o già usato. Si trova nel registro di Mira; inseriscilo di nuovo.",
+        "failed": "L'abbinamento non è riuscito: {error}",
+        "not_started": "Mira è abbinata ma non parte: {error}. Il registro di Mira dice perché (per l'app Mira sotto Impostazioni → Applicazioni → Mira → Registro, per Docker docker logs mira). Poi aggiungi di nuovo Mira qui; non serve un codice di abbinamento.",
+    },
 }
 
 
 def _words(hass: HomeAssistant) -> dict[str, str]:
-    return WORDS["de" if hass.config.language.startswith("de") else "en"]
+    return WORDS.get((hass.config.language or "en")[:2], WORDS["en"])
 
 
 def _model_error(err: MiraError, errors: dict[str, str], placeholders: dict[str, str]) -> None:
@@ -754,6 +766,19 @@ FIELD_NAMES = {
         "persona": "Personality",
         "model": "Model",
         "device_control": "Control the house (off: only for talking, without Home Assistant's devices and tools)",
+    },
+    "it": {
+        "channels": "Canali (destinazioni notify, ad es. chat Telegram, app complementare)",
+        "accept_from": "Accetta messaggi da",
+        "alone_is_me": "Quando sono solo in casa, i satelliti sono io",
+        "presence": "Sensori di movimento",
+        "morning": "Annuncia all'ingresso",
+        "indicator": "Indicatore (ad es. anello LED)",
+        "primary": "Satellite principale nella stanza (con più satelliti: parla quando non è chiaro quale)",
+        "name": "Nome",
+        "persona": "Personalità",
+        "model": "Modello",
+        "device_control": "Comanda la casa (disattivato: solo per conversare, senza i dispositivi e gli strumenti di Home Assistant)",
     },
 }
 

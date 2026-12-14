@@ -49,7 +49,11 @@ EVENT_TEXT = "telegram_text"
 EVENT_COMMAND = "telegram_command"
 # Commands that start a new conversation.
 NEW = ("/neu", "/new", "/start")
-NEW_TEXT = {"de": "Okay, neues Gespräch.", "en": "Okay, new conversation."}
+NEW_TEXT = {
+    "de": "Okay, neues Gespräch.",
+    "en": "Okay, new conversation.",
+    "it": "Va bene, nuova conversazione.",
+}
 # Answers over Telegram may take longer than at a satellite: nobody waits
 # with a microphone open, and web searches are common here.
 TIMEOUT = 120
