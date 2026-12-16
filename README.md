@@ -36,6 +36,8 @@ speaking and speaks up on her own when something needs your attention.
   Zigbee, Matter, a Shelly, Tasmota or other device into your Wi-Fi. ([Shopping list](https://www.youtube.com/watch?v=WpYLW-T7Fns&list=PLEC8MZZ0-sKU), [Zigbee](https://www.youtube.com/watch?v=K1LEZiy7XTM), [Matter](https://www.youtube.com/watch?v=xO_4xwkGXZo))
 - **Skills for more:** quizzes, a vocabulary test, the waste calendar, news, the week's meals, and your own skills as simple files.
   ([Quiz](https://www.youtube.com/watch?v=JiR1YV6XYMQ&list=PLEC8MZZ0-sKU), [Vocabulary](https://www.youtube.com/watch?v=rbEEmeoojKM&list=PLEC8MZZ0-sKU))
+- **German, English and Italian.** Mira answers in the language you speak to her in; her page and the setup come in
+  these three languages.
 - **Several characters.** Mira in the kitchen, Billy the singing fish in the living room: each with its own name,
   personality and voice, the same house and memory behind them.
 - **Your AI, your choice.** OpenAI, Google Gemini, OpenRouter, Mistral, Anthropic, or a server of your own, and Mira's models
