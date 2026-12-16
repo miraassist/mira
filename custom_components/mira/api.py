@@ -465,9 +465,14 @@ class MiraClient:
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise MiraError(f"POST {path}: {err!r}") from err
 
-    async def status(self) -> dict[str, Any]:
-        """Pending message count and quiet mode."""
-        return await self._request("GET", "/v1/status", 10, on_behalf=FOR_INTEGRATION)
+    async def status(self, music_assistant: str | None = None) -> dict[str, Any]:
+        """What waits, quiet mode and the problems. music_assistant is Music
+        Assistant's version, which the service puts into its usage report
+        beside this integration's (X-Mira-Integration; mira-app
+        docs/spec/usage-reports.md, decision 21); an older service ignores
+        it."""
+        params = {"music_assistant": music_assistant} if music_assistant else None
+        return await self._request("GET", "/v1/status", 10, on_behalf=FOR_INTEGRATION, params=params)
 
     async def diagnostics(self) -> dict[str, Any]:
         """The service's diagnostics file, without personal data; a service

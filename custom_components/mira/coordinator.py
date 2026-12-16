@@ -164,7 +164,7 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            status = await self.client.status()
+            status = await self.client.status(music_assistant_version(self.hass))
         except MiraAuthError as err:
             self._refused()
             raise UpdateFailed(str(err)) from err
@@ -355,3 +355,14 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Sending watchers, persons and rooms waits for the service: %s", err)
             return
         self._synced = True
+
+
+def music_assistant_version(hass: HomeAssistant) -> str | None:
+    """Music Assistant's server version; None without it or while it is not
+    loaded."""
+    for ma in hass.config_entries.async_entries("music_assistant"):
+        try:
+            return str(ma.runtime_data.mass.server_info.server_version)
+        except AttributeError:
+            return None
+    return None

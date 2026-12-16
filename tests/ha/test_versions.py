@@ -206,3 +206,35 @@ async def test_without_ha_os_no_store_is_reloaded(hass, aioclient_mock, entry):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     get.assert_not_called()
+
+
+async def test_UR13_the_status_call_names_the_integrations_versions(hass, aioclient_mock, entry):
+    """UR-13 (the integration's part, mira-app docs/spec/usage-reports.md,
+    decision 21): with Music Assistant loaded the status call names its
+    version, beside the integration's own in X-Mira-Integration."""
+    from types import SimpleNamespace
+
+    from pytest_homeassistant.common import MockConfigEntry
+
+    ma = MockConfigEntry(domain="music_assistant")
+    ma.add_to_hass(hass)
+    ma.runtime_data = SimpleNamespace(mass=SimpleNamespace(server_info=SimpleNamespace(server_version="2.7.3")))
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    calls = [c for c in aioclient_mock.mock_calls if c[0] == "GET" and c[1].path == "/v1/status"]
+    assert calls, "no status call"
+    assert dict(calls[-1][1].query) == {"music_assistant": "2.7.3"}
+    assert calls[-1][3]["X-Mira-Integration"] == VERSION
+
+
+async def test_UR14_without_music_assistant_only_the_integration_is_named(hass, aioclient_mock, entry):
+    """UR-14 (the integration's part): without Music Assistant the status call
+    has no parameter; the service's report then says null for it."""
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    calls = [url for method, url, _, _ in aioclient_mock.mock_calls if method == "GET" and url.path == "/v1/status"]
+    assert calls and not calls[-1].query
