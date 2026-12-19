@@ -241,6 +241,11 @@
       "notify_house": {
         "name": "Casa"
       }
+    },
+    "update": {
+      "service": {
+        "name": "Servizio"
+      }
     }
   },
   "services": {
