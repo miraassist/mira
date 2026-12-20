@@ -33,6 +33,7 @@ from .const import (
     CONF_SIDEBAR,
     DOMAIN,
     EVENT_STARTED,
+    PLACE_RECEIVER_SERVICE,
     RUN_JOB_SERVICE,
     VERSION,
 )
@@ -58,6 +59,17 @@ PLATFORMS = [
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
+# A part of the house as a message's receiver: one room (area), one floor,
+# or the areas with one label, at most one of them; the service checks them
+# (mira-app docs/spec/room-receiver.md, decision 10).
+PLACE_FIELDS = {
+    vol.Optional("area"): cv.string,
+    vol.Optional("floor"): cv.string,
+    vol.Optional("label"): cv.string,
+}
+
+PLACE_FIELDS_NAMES = ("area", "floor", "label")
+
 SERVICE_SEND_MESSAGE = "send_message"
 SEND_MESSAGE_SCHEMA = vol.Schema(
     {
@@ -65,6 +77,7 @@ SEND_MESSAGE_SCHEMA = vol.Schema(
         vol.Optional("details"): cv.string,
         vol.Optional("importance", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=3)),
         vol.Optional("receiver"): cv.string,
+        **PLACE_FIELDS,
         vol.Optional("confidentiality"): vol.In(["normal", "confidential"]),
         vol.Optional("dedupe_key"): cv.string,
         vol.Optional("expires_in"): cv.string,
@@ -108,6 +121,7 @@ ASSESS_SCHEMA = vol.Schema(
         vol.Optional("cooldown"): cv.string,
         vol.Optional("notify"): cv.boolean,
         vol.Optional("receiver"): cv.string,
+        **PLACE_FIELDS,
         vol.Optional("confidentiality"): vol.In(["normal", "confidential"]),
         vol.Optional("dedupe_key"): cv.string,
         vol.Optional("expires_in"): cv.string,
@@ -150,8 +164,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise ServiceValidationError("Mira is not set up")
         return entries[0]
 
+    def place_needs_service(entry: MiraConfigEntry, data: dict) -> None:
+        """A message to a part of the house needs a service that knows it;
+        an older one would announce it in the whole house (mira-app
+        docs/spec/room-receiver.md, Errors)."""
+        coordinator = entry.runtime_data.coordinator
+        if any(data.get(f) for f in PLACE_FIELDS_NAMES) and coordinator.service_below(PLACE_RECEIVER_SERVICE):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="place_needs_update",
+                translation_placeholders={"minimum": PLACE_RECEIVER_SERVICE, "service": coordinator.service_version},
+            )
+
     async def send_message(call: ServiceCall) -> ServiceResponse:
         entry = loaded()
+        place_needs_service(entry, call.data)
         try:
             result = await entry.runtime_data.client.send_message(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:
@@ -163,6 +190,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         """Mira judges what happened against the goal and, if it is worth
         it, says it: importance, wording and delivery are the service's."""
         entry = loaded()
+        place_needs_service(entry, call.data)
         try:
             result = await entry.runtime_data.client.assess(dict(call.data), on_behalf=for_context(call.context))
         except MiraError as err:

@@ -272,6 +272,18 @@
           "name": "Destinatario",
           "description": "house, oppure una persona: l'id della persona in HA (ad es. anna)."
         },
+        "area": {
+          "name": "Stanza",
+          "description": "Al posto di un destinatario: una stanza. Mira dice il messaggio solo lì (un'area con un satellite)."
+        },
+        "floor": {
+          "name": "Piano",
+          "description": "Al posto di un destinatario: un piano. Mira dice il messaggio solo nelle sue stanze."
+        },
+        "label": {
+          "name": "Etichetta",
+          "description": "Al posto di un destinatario: le aree con questa etichetta, ad es. un appartamento. Mira dice il messaggio solo nelle loro stanze."
+        },
         "confidentiality": {
           "name": "Riservatezza",
           "description": "I messaggi riservati vengono detti ad alta voce solo se l'impostazione di Mira lo permette, altrimenti vengono inviati in privato."
@@ -345,6 +357,18 @@
         "receiver": {
           "name": "Destinatario",
           "description": "house, oppure una persona: l'id della persona in HA (ad es. anna)."
+        },
+        "area": {
+          "name": "Stanza",
+          "description": "Al posto di un destinatario: una stanza. Mira dice il messaggio solo lì (un'area con un satellite)."
+        },
+        "floor": {
+          "name": "Piano",
+          "description": "Al posto di un destinatario: un piano. Mira dice il messaggio solo nelle sue stanze."
+        },
+        "label": {
+          "name": "Etichetta",
+          "description": "Al posto di un destinatario: le aree con questa etichetta, ad es. un appartamento. Mira dice il messaggio solo nelle loro stanze."
         },
         "confidentiality": {
           "name": "Riservatezza",
@@ -688,6 +712,9 @@
     },
     "room_quiet_failed": {
       "message": "Mira non ha cambiato la modalità silenziosa di {room}: {error}"
+    },
+    "place_needs_update": {
+      "message": "Mira può mandare un messaggio a una stanza, un piano o un'etichetta solo dalla versione {minimum} del servizio (installata: {service}). Aggiorna il servizio Mira."
     }
   }
 }

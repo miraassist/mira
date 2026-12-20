@@ -272,6 +272,18 @@
           "name": "Empfänger",
           "description": "house oder eine Person: die ID der HA-Person (z. B. anna)."
         },
+        "area": {
+          "name": "Raum",
+          "description": "Statt eines Empfängers: ein Raum. Mira sagt die Nachricht nur dort (ein Bereich mit Satellit)."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Statt eines Empfängers: eine Etage. Mira sagt die Nachricht nur in ihren Räumen."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Statt eines Empfängers: die Bereiche mit diesem Label, z. B. eine Wohnung. Mira sagt die Nachricht nur in ihren Räumen."
+        },
         "confidentiality": {
           "name": "Vertraulichkeit",
           "description": "Vertrauliche Nachrichten werden nur gesprochen, wenn Miras Einstellung es erlaubt, sonst privat geschickt."
@@ -345,6 +357,18 @@
         "receiver": {
           "name": "Empfänger",
           "description": "house oder eine Person: die ID der HA-Person (z. B. anna)."
+        },
+        "area": {
+          "name": "Raum",
+          "description": "Statt eines Empfängers: ein Raum. Mira sagt die Nachricht nur dort (ein Bereich mit Satellit)."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Statt eines Empfängers: eine Etage. Mira sagt die Nachricht nur in ihren Räumen."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Statt eines Empfängers: die Bereiche mit diesem Label, z. B. eine Wohnung. Mira sagt die Nachricht nur in ihren Räumen."
         },
         "confidentiality": {
           "name": "Vertraulichkeit",
@@ -688,6 +712,9 @@
     },
     "room_quiet_failed": {
       "message": "Mira hat den Ruhemodus von {room} nicht geschaltet: {error}"
+    },
+    "place_needs_update": {
+      "message": "Mira kann eine Nachricht erst ab Service-Version {minimum} an einen Raum, eine Etage oder ein Label schicken (installiert ist {service}). Bitte den Mira-Service aktualisieren."
     }
   }
 }

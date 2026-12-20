@@ -17,6 +17,11 @@ RUN_JOB_SERVICE = "0.56.0"
 # its status: no room switches for an older one (mira-app
 # docs/spec/room-quiet.md, Errors).
 ROOM_QUIET_SERVICE = "0.56.0"
+# The first service that knows a room, a floor or a label as a message's
+# receiver: an older one would read past the fields and announce in the
+# whole house, so the actions refuse first (mira-app
+# docs/spec/room-receiver.md, Errors).
+PLACE_RECEIVER_SERVICE = "0.56.0"
 
 CONF_PERSONA = "persona"
 # Mira's own web search, switched at the service (docs/spec/web-search.md).

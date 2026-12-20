@@ -272,6 +272,18 @@
           "name": "Receiver",
           "description": "house, or a person: the HA person id (e.g. anna)."
         },
+        "area": {
+          "name": "Room",
+          "description": "Instead of a receiver: one room. Mira says the message only there (an area with a satellite)."
+        },
+        "floor": {
+          "name": "Floor",
+          "description": "Instead of a receiver: one floor. Mira says the message only in its rooms."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Instead of a receiver: the areas with this label, e.g. a flat. Mira says the message only in their rooms."
+        },
         "confidentiality": {
           "name": "Confidentiality",
           "description": "Confidential messages are only spoken when Mira's setting allows it, otherwise sent privately."
@@ -345,6 +357,18 @@
         "receiver": {
           "name": "Receiver",
           "description": "house, or a person: the HA person id (e.g. anna)."
+        },
+        "area": {
+          "name": "Room",
+          "description": "Instead of a receiver: one room. Mira says the message only there (an area with a satellite)."
+        },
+        "floor": {
+          "name": "Floor",
+          "description": "Instead of a receiver: one floor. Mira says the message only in its rooms."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Instead of a receiver: the areas with this label, e.g. a flat. Mira says the message only in their rooms."
         },
         "confidentiality": {
           "name": "Confidentiality",
@@ -688,6 +712,9 @@
     },
     "room_quiet_failed": {
       "message": "Mira did not switch the quiet mode of {room}: {error}"
+    },
+    "place_needs_update": {
+      "message": "Mira can send a message to a room, a floor or a label only from service version {minimum} on (it is {service}). Please update the Mira service."
     }
   }
 }
