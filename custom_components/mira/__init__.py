@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     EVENT_STARTED,
     PLACE_RECEIVER_SERVICE,
+    QUESTION_SERVICE,
     RUN_JOB_SERVICE,
     VERSION,
 )
@@ -92,6 +93,19 @@ ACK_MESSAGE_SCHEMA = vol.Schema({vol.Required("message_id"): cv.string})
 # automation.
 SERVICE_RUN_JOB = "run_job"
 RUN_JOB_SCHEMA = vol.Schema({vol.Required("skill"): cv.string, vol.Required("job"): cv.string})
+
+# mira.ask (mira-app docs/spec/automation-question.md): an automation's
+# question; the answer comes as the event mira_answer with the question's id.
+SERVICE_ASK = "ask"
+ASK_SCHEMA = vol.Schema(
+    {
+        vol.Required("question"): cv.string,
+        vol.Optional("answers"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Required("expires_in"): cv.positive_time_period,
+        vol.Optional("receiver"): cv.string,
+        **PLACE_FIELDS,
+    }
+)
 
 SERVICE_ASSESS = "assess"
 SERVICE_DECIDE = "decide"
@@ -235,6 +249,35 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await entry.runtime_data.coordinator.async_request_refresh()
 
     hass.services.async_register(DOMAIN, SERVICE_ACK_MESSAGE, ack_message, schema=ACK_MESSAGE_SCHEMA)
+
+    async def ask(call: ServiceCall) -> ServiceResponse:
+        """An automation's question delivered as a message that waits; the
+        action returns at once with question_id, the answer comes as the
+        event mira_answer (mira-app docs/spec/automation-question.md). Not
+        tried again: the automation's trace shows the error; an older service
+        is refused before calling."""
+        entry = loaded()
+        coordinator = entry.runtime_data.coordinator
+        if coordinator.service_below(QUESTION_SERVICE):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="ask_needs_update",
+                translation_placeholders={"minimum": QUESTION_SERVICE, "service": coordinator.service_version},
+            )
+        request = {k: v for k, v in call.data.items() if k != "expires_in"}
+        request["expires_in"] = int(call.data["expires_in"].total_seconds())
+        try:
+            result = await entry.runtime_data.client.ask(request, on_behalf=for_context(call.context))
+        except MiraError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="ask_failed", translation_placeholders={"error": str(err)}
+            ) from err
+        await coordinator.async_request_refresh()
+        return {"question_id": result.get("question_id", "")}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_ASK, ask, schema=ASK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
 
     async def run_job(call: ServiceCall) -> None:
         """A scheduled job started now, also one that is off; the action

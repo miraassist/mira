@@ -22,6 +22,9 @@ ROOM_QUIET_SERVICE = "0.56.0"
 # whole house, so the actions refuse first (mira-app
 # docs/spec/room-receiver.md, Errors).
 PLACE_RECEIVER_SERVICE = "0.56.0"
+# The first service with POST /v1/questions: mira.ask refuses before calling
+# an older one (mira-app docs/spec/automation-question.md, Errors).
+QUESTION_SERVICE = "0.56.0"
 
 CONF_PERSONA = "persona"
 # Mira's own web search, switched at the service (docs/spec/web-search.md).

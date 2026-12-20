@@ -506,6 +506,12 @@ class MiraClient:
         path = f"/v1/jobs/{quote(skill, safe='')}/{quote(job, safe='')}/run"
         return await self._request_for(on_behalf, "POST", path, 10)
 
+    async def ask(self, request: dict[str, Any], on_behalf: dict[str, Any] | None = None) -> dict[str, Any]:
+        """mira.ask: an automation's question; answers with its id at once, the
+        answer comes later as the event mira_answer (mira-app
+        docs/spec/automation-question.md)."""
+        return await self._request_for(on_behalf, "POST", "/v1/questions", 10, json=request)
+
     async def assess(self, request: dict[str, Any], on_behalf: dict[str, Any] | None = None) -> dict[str, Any]:
         """Let the service judge an observation and queue a message if it is worth one."""
         return await self._request_for(on_behalf, "POST", "/v1/assess", 60, json=request)

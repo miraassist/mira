@@ -312,6 +312,40 @@
         }
       }
     },
+    "ask": {
+      "name": "Frage stellen",
+      "description": "Eine Frage dort stellen, wo jemand ist, so wie Mira eine Nachricht zustellt. Die Aktion kehrt sofort mit question_id zurück; die Antwort kommt als Ereignis mira_answer mit dieser ID.",
+      "fields": {
+        "question": {
+          "name": "Frage",
+          "description": "Was Mira fragt, in ein oder zwei gesprochenen Sätzen."
+        },
+        "answers": {
+          "name": "Antworten",
+          "description": "Optional: die erlaubten Antworten, z. B. ja und nein. Mira ordnet das Gesagte einer davon zu; alles andere kommt als none."
+        },
+        "expires_in": {
+          "name": "Läuft ab nach",
+          "description": "Wie lange die Frage auf eine Antwort wartet. Danach kommt mira_answer mit none."
+        },
+        "receiver": {
+          "name": "Empfänger",
+          "description": "house oder eine Person: die ID der HA-Person (z. B. anna)."
+        },
+        "area": {
+          "name": "Raum",
+          "description": "Statt eines Empfängers: ein Raum."
+        },
+        "floor": {
+          "name": "Etage",
+          "description": "Statt eines Empfängers: eine Etage."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Statt eines Empfängers: die Bereiche mit diesem Label."
+        }
+      }
+    },
     "run_job": {
       "name": "Geplanten Auftrag starten",
       "description": "Startet einen geplanten Auftrag von Mira jetzt, auch einen ausgeschalteten. Sein Ergebnis kommt als seine Nachricht, wie zu seiner Uhrzeit. Miras Seite zeigt die beiden Schlüssel beim Auftrag.",
@@ -715,6 +749,12 @@
     },
     "place_needs_update": {
       "message": "Mira kann eine Nachricht erst ab Service-Version {minimum} an einen Raum, eine Etage oder ein Label schicken (installiert ist {service}). Bitte den Mira-Service aktualisieren."
+    },
+    "ask_needs_update": {
+      "message": "Mira kann erst ab Service-Version {minimum} eine Frage für eine Automation stellen (installiert ist {service}). Bitte den Mira-Service aktualisieren."
+    },
+    "ask_failed": {
+      "message": "Mira konnte die Frage nicht stellen: {error}"
     }
   }
 }

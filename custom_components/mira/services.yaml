@@ -69,6 +69,38 @@ set_quiet:
       selector:
         boolean:
 
+ask:
+  fields:
+    question:
+      required: true
+      example: "Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?"
+      selector:
+        text:
+    answers:
+      example: "[ja, nein]"
+      selector:
+        text:
+          multiple: true
+    expires_in:
+      required: true
+      default:
+        hours: 1
+      selector:
+        duration:
+    receiver:
+      example: house
+      selector:
+        text:
+    area:
+      selector:
+        area:
+    floor:
+      selector:
+        floor:
+    label:
+      selector:
+        label:
+
 run_job:
   fields:
     skill:

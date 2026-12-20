@@ -312,6 +312,40 @@
         }
       }
     },
+    "ask": {
+      "name": "Ask a question",
+      "description": "Ask a question where someone is, as Mira delivers a message. The action returns at once with question_id; the answer comes as the event mira_answer with that id.",
+      "fields": {
+        "question": {
+          "name": "Question",
+          "description": "What Mira asks, in one or two spoken sentences."
+        },
+        "answers": {
+          "name": "Answers",
+          "description": "Optional: the answers allowed, e.g. yes and no. Mira takes what is said to one of them; anything else comes as none."
+        },
+        "expires_in": {
+          "name": "Expires in",
+          "description": "How long the question waits for an answer. Then mira_answer comes with none."
+        },
+        "receiver": {
+          "name": "Receiver",
+          "description": "house, or a person: the HA person id (e.g. anna)."
+        },
+        "area": {
+          "name": "Room",
+          "description": "Instead of a receiver: one room."
+        },
+        "floor": {
+          "name": "Floor",
+          "description": "Instead of a receiver: one floor."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Instead of a receiver: the areas with this label."
+        }
+      }
+    },
     "run_job": {
       "name": "Run a scheduled job",
       "description": "Starts one of Mira's scheduled jobs now, also one that is switched off. Its result comes as its message, as at its time. Mira's page shows the two keys under the job.",
@@ -715,6 +749,12 @@
     },
     "place_needs_update": {
       "message": "Mira can send a message to a room, a floor or a label only from service version {minimum} on (it is {service}). Please update the Mira service."
+    },
+    "ask_needs_update": {
+      "message": "Mira can ask a question for an automation only from service version {minimum} on (it is {service}). Please update the Mira service."
+    },
+    "ask_failed": {
+      "message": "Mira could not ask the question: {error}"
     }
   }
 }
