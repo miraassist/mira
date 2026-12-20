@@ -1,6 +1,11 @@
 """update.mira_service: a newer Mira service (mira-app docs/spec/service-update.md, step 2)."""
 
-from homeassistant.components.update import ATTR_INSTALLED_VERSION, ATTR_LATEST_VERSION, ATTR_RELEASE_SUMMARY, ATTR_RELEASE_URL
+from homeassistant.components.update import (
+    ATTR_INSTALLED_VERSION,
+    ATTR_LATEST_VERSION,
+    ATTR_RELEASE_SUMMARY,
+    ATTR_RELEASE_URL,
+)
 from homeassistant.components.update.const import UpdateEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES, STATE_OFF, STATE_ON
 
@@ -10,7 +15,10 @@ UPDATE = "update.mira_service"
 NEWER = {
     "version": "0.54.0",
     "latest_version": "0.55.0",
-    "latest_release": {"title": "0.55.0: Something new", "url": "https://github.com/miraassist/mira-app/releases/tag/v0.55.0"},
+    "latest_release": {
+        "title": "0.55.0: Something new",
+        "url": "https://github.com/miraassist/mira-app/releases/tag/v0.55.0",
+    },
 }
 
 
