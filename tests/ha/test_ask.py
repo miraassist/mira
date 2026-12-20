@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.mira.const import DOMAIN, QUESTION_SERVICE
 
@@ -76,4 +76,22 @@ async def test_qa11_an_older_service_is_refused_by_the_integration(hass, aioclie
         )
     assert err.value.translation_key == "ask_needs_update"
     assert err.value.translation_placeholders == {"minimum": QUESTION_SERVICE, "service": older}
+    assert not _sent(aioclient_mock)
+
+
+async def test_qa12_an_unquoted_yes_or_no_is_refused_with_a_hint(hass, aioclient_mock, entry):
+    # answers: [yes, no] in YAML arrives as booleans; taken as text they would
+    # be "True" and "False", and no automation would match its answer.
+    await _setup(hass, entry, aioclient_mock, status={"pending_messages": 0, "version": QUESTION_SERVICE})
+    aioclient_mock.post(ROUTE, status=201, json={"question_id": "q1"})
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN,
+            "ask",
+            {"question": "Shall it go now?", "answers": [True, False], "expires_in": {"hours": 1}},
+            blocking=True,
+            return_response=True,
+        )
+    assert err.value.translation_key == "ask_answer_not_text"
+    assert err.value.translation_placeholders == {"value": "true"}
     assert not _sent(aioclient_mock)

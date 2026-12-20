@@ -753,6 +753,9 @@
     "ask_needs_update": {
       "message": "Mira può fare una domanda per un'automazione solo dalla versione {minimum} del servizio (installata: {service}). Aggiorna il servizio Mira."
     },
+    "ask_answer_not_text": {
+      "message": "Una risposta di mira.ask è stata letta come {value}, non come parola: YAML legge così yes, no, on e off senza virgolette. Metti le risposte tra virgolette, ad es. answers: [\"yes\", \"no\"]."
+    },
     "ask_failed": {
       "message": "Mira non ha potuto fare la domanda: {error}"
     }

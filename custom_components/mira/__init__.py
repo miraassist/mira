@@ -100,7 +100,9 @@ SERVICE_ASK = "ask"
 ASK_SCHEMA = vol.Schema(
     {
         vol.Required("question"): cv.string,
-        vol.Optional("answers"): vol.All(cv.ensure_list, [cv.string]),
+        # Kept as given: an unquoted yes/no in YAML is a boolean, refused in
+        # ask() with a hint to quote it (it would otherwise become "True").
+        vol.Optional("answers"): vol.All(cv.ensure_list, [vol.Any(bool, cv.string)]),
         vol.Required("expires_in"): cv.positive_time_period,
         vol.Optional("receiver"): cv.string,
         **PLACE_FIELDS,
@@ -264,6 +266,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 translation_key="ask_needs_update",
                 translation_placeholders={"minimum": QUESTION_SERVICE, "service": coordinator.service_version},
             )
+        for answer in call.data.get("answers", []):
+            if isinstance(answer, bool):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="ask_answer_not_text",
+                    translation_placeholders={"value": str(answer).lower()},
+                )
         request = {k: v for k, v in call.data.items() if k != "expires_in"}
         request["expires_in"] = int(call.data["expires_in"].total_seconds())
         try:

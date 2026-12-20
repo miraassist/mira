@@ -753,6 +753,9 @@
     "ask_needs_update": {
       "message": "Mira can ask a question for an automation only from service version {minimum} on (it is {service}). Please update the Mira service."
     },
+    "ask_answer_not_text": {
+      "message": "An answer of mira.ask was read as {value}, not as a word: YAML reads yes, no, on and off without quotes that way. Put the answers in quotes, e.g. answers: [\"yes\", \"no\"]."
+    },
     "ask_failed": {
       "message": "Mira could not ask the question: {error}"
     }

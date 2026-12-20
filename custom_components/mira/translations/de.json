@@ -753,6 +753,9 @@
     "ask_needs_update": {
       "message": "Mira kann erst ab Service-Version {minimum} eine Frage für eine Automation stellen (installiert ist {service}). Bitte den Mira-Service aktualisieren."
     },
+    "ask_answer_not_text": {
+      "message": "Eine Antwort von mira.ask wurde als {value} gelesen, nicht als Wort: YAML liest yes, no, on und off ohne Anführungszeichen so. Setz die Antworten in Anführungszeichen, z. B. answers: [\"yes\", \"no\"]."
+    },
     "ask_failed": {
       "message": "Mira konnte die Frage nicht stellen: {error}"
     }
