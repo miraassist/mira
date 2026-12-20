@@ -230,6 +230,9 @@
     "switch": {
       "quiet_mode": {
         "name": "Modalità silenziosa"
+      },
+      "room_quiet_mode": {
+        "name": "Modalità silenziosa {room}"
       }
     },
     "button": {
@@ -284,6 +287,16 @@
         "task": {
           "name": "Compito",
           "description": "L'id dell'automazione ({{ this.attributes.id }}): il messaggio compare nel registro del compito."
+        }
+      }
+    },
+    "set_quiet": {
+      "name": "Imposta modalità silenziosa",
+      "description": "Attiva o disattiva la modalità silenziosa di Mira per le stanze scelte: per stanza, piano, etichetta o interruttore. Vengono toccati solo gli interruttori della modalità silenziosa di Mira, nient'altro.",
+      "fields": {
+        "quiet": {
+          "name": "Silenzio",
+          "description": "Attivo: nessun annuncio in queste stanze; spento: come sempre."
         }
       }
     },
@@ -669,6 +682,12 @@
     },
     "run_job_failed": {
       "message": "Mira non ha avviato il lavoro {job} di {skill}: {error}"
+    },
+    "room_quiet_needs_update": {
+      "message": "Mira ha una modalità silenziosa per stanza solo dalla versione {minimum} del servizio (installata: {service}). Aggiorna il servizio Mira."
+    },
+    "room_quiet_failed": {
+      "message": "Mira non ha cambiato la modalità silenziosa di {room}: {error}"
     }
   }
 }

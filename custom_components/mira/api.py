@@ -483,6 +483,13 @@ class MiraClient:
         """Switch the service's quiet mode."""
         await self._request_for(on_behalf, "PUT", "/v1/quiet_mode", 10, json={"enabled": enabled})
 
+    async def set_room_quiet_mode(self, area: str, enabled: bool, on_behalf: dict[str, Any] | None = None) -> None:
+        """Switch a room's quiet mode (mira-app docs/spec/room-quiet.md);
+        MiraNotFound when the area is no room of the service's."""
+        await self._request_for(
+            on_behalf, "PUT", f"/v1/rooms/{quote(area, safe='')}/quiet_mode", 10, json={"enabled": enabled}
+        )
+
     async def send_message(self, message: dict[str, Any], on_behalf: dict[str, Any] | None = None) -> dict[str, Any]:
         """Queue a message; the service decides when and where it is delivered."""
         return await self._request_for(on_behalf, "POST", "/v1/messages", 10, json=message)

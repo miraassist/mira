@@ -48,6 +48,17 @@ ack_message:
       selector:
         text:
 
+set_quiet:
+  target:
+    entity:
+      integration: mira
+      domain: switch
+  fields:
+    quiet:
+      required: true
+      selector:
+        boolean:
+
 run_job:
   fields:
     skill:

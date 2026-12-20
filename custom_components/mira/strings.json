@@ -230,6 +230,9 @@
     "switch": {
       "quiet_mode": {
         "name": "Quiet mode"
+      },
+      "room_quiet_mode": {
+        "name": "Quiet mode {room}"
       }
     },
     "button": {
@@ -284,6 +287,16 @@
         "task": {
           "name": "Task",
           "description": "The automation's id ({{ this.attributes.id }}): the message shows in the task's log."
+        }
+      }
+    },
+    "set_quiet": {
+      "name": "Set quiet mode",
+      "description": "Turns Mira's quiet mode on or off for the rooms you pick: by room, floor, label or switch. Only Mira's quiet mode switches are touched, nothing else there.",
+      "fields": {
+        "quiet": {
+          "name": "Quiet",
+          "description": "On: no announcements in these rooms; off: as usual."
         }
       }
     },
@@ -669,6 +682,12 @@
     },
     "run_job_failed": {
       "message": "Mira did not start the job {job} of {skill}: {error}"
+    },
+    "room_quiet_needs_update": {
+      "message": "Mira has a quiet mode per room only from service version {minimum} on (it is {service}). Please update the Mira service."
+    },
+    "room_quiet_failed": {
+      "message": "Mira did not switch the quiet mode of {room}: {error}"
     }
   }
 }

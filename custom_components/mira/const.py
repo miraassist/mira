@@ -13,6 +13,10 @@ MIN_SERVICE = "0.40.0"
 # refuses before calling an older one, which would answer 404 as for an
 # unknown job (mira-app docs/spec/run-job.md, Errors).
 RUN_JOB_SERVICE = "0.56.0"
+# The first service with PUT /v1/rooms/{area}/quiet_mode and quiet_rooms in
+# its status: no room switches for an older one (mira-app
+# docs/spec/room-quiet.md, Errors).
+ROOM_QUIET_SERVICE = "0.56.0"
 
 CONF_PERSONA = "persona"
 # Mira's own web search, switched at the service (docs/spec/web-search.md).

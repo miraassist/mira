@@ -230,6 +230,9 @@
     "switch": {
       "quiet_mode": {
         "name": "Ruhemodus"
+      },
+      "room_quiet_mode": {
+        "name": "Ruhemodus {room}"
       }
     },
     "button": {
@@ -284,6 +287,16 @@
         "task": {
           "name": "Aufgabe",
           "description": "Die ID der Automation ({{ this.attributes.id }}): die Nachricht erscheint im Protokoll der Aufgabe."
+        }
+      }
+    },
+    "set_quiet": {
+      "name": "Ruhemodus setzen",
+      "description": "Schaltet Miras Ruhemodus für die gewählten Räume ein oder aus: nach Raum, Etage, Label oder Schalter. Nur Miras Ruhemodus-Schalter werden geschaltet, sonst nichts dort.",
+      "fields": {
+        "quiet": {
+          "name": "Ruhe",
+          "description": "Ein: keine Ansagen in diesen Räumen; aus: wie sonst."
         }
       }
     },
@@ -669,6 +682,12 @@
     },
     "run_job_failed": {
       "message": "Mira hat den Auftrag {job} von {skill} nicht gestartet: {error}"
+    },
+    "room_quiet_needs_update": {
+      "message": "Mira hat einen Ruhemodus je Raum erst ab Service-Version {minimum} (installiert ist {service}). Bitte den Mira-Service aktualisieren."
+    },
+    "room_quiet_failed": {
+      "message": "Mira hat den Ruhemodus von {room} nicht geschaltet: {error}"
     }
   }
 }
