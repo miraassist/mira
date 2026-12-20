@@ -287,6 +287,20 @@
         }
       }
     },
+    "run_job": {
+      "name": "Run a scheduled job",
+      "description": "Starts one of Mira's scheduled jobs now, also one that is switched off. Its result comes as its message, as at its time. Mira's page shows the two keys under the job.",
+      "fields": {
+        "skill": {
+          "name": "Skill",
+          "description": "The skill's key, as Mira's page shows it under the job."
+        },
+        "job": {
+          "name": "Job",
+          "description": "The job's key, as Mira's page shows it under the job."
+        }
+      }
+    },
     "assess": {
       "name": "Assess",
       "description": "Mira judges what happened against the goal, with the data she looks up and condenses; if it is worth it, she words a message and delivers it like any other. Answers importance, spoken and message_id.",
@@ -649,6 +663,12 @@
     },
     "ack_failed": {
       "message": "Mira could not acknowledge the message: {error}"
+    },
+    "run_job_needs_update": {
+      "message": "Mira can start a job from Home Assistant only from service version {minimum} on (it is {service}). Please update the Mira service."
+    },
+    "run_job_failed": {
+      "message": "Mira did not start the job {job} of {skill}: {error}"
     }
   }
 }

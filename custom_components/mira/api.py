@@ -493,6 +493,12 @@ class MiraClient:
         service knows no message with this id."""
         await self._request_for(on_behalf, "POST", f"/v1/ui/messages/{quote(message_id, safe='')}/ack", 10)
 
+    async def run_job(self, skill: str, job: str, on_behalf: dict[str, Any] | None = None) -> dict[str, Any]:
+        """mira.run_job: queue a scheduled job as "run now" does; answers at
+        the start, not when the job is done (mira-app docs/spec/run-job.md)."""
+        path = f"/v1/jobs/{quote(skill, safe='')}/{quote(job, safe='')}/run"
+        return await self._request_for(on_behalf, "POST", path, 10)
+
     async def assess(self, request: dict[str, Any], on_behalf: dict[str, Any] | None = None) -> dict[str, Any]:
         """Let the service judge an observation and queue a message if it is worth one."""
         return await self._request_for(on_behalf, "POST", "/v1/assess", 60, json=request)

@@ -48,6 +48,19 @@ ack_message:
       selector:
         text:
 
+run_job:
+  fields:
+    skill:
+      required: true
+      example: "briefing"
+      selector:
+        text:
+    job:
+      required: true
+      example: "morgens"
+      selector:
+        text:
+
 assess:
   fields:
     goal:

@@ -287,6 +287,20 @@
         }
       }
     },
+    "run_job": {
+      "name": "Avvia un lavoro programmato",
+      "description": "Avvia ora uno dei lavori programmati di Mira, anche uno spento. Il risultato arriva come suo messaggio, come al suo orario. La pagina di Mira mostra le due chiavi presso il lavoro.",
+      "fields": {
+        "skill": {
+          "name": "Skill",
+          "description": "La chiave della skill, come la mostra la pagina di Mira presso il lavoro."
+        },
+        "job": {
+          "name": "Lavoro",
+          "description": "La chiave del lavoro, come la mostra la pagina di Mira presso il lavoro."
+        }
+      }
+    },
     "assess": {
       "name": "Valuta",
       "description": "Mira valuta ciò che è successo rispetto all'obiettivo, con i dati che cerca e riassume; se ne vale la pena, formula un messaggio e lo recapita come qualsiasi altro. Restituisce importance, spoken e message_id.",
@@ -649,6 +663,12 @@
     },
     "ack_failed": {
       "message": "Mira non ha potuto confermare il messaggio: {error}"
+    },
+    "run_job_needs_update": {
+      "message": "Mira può avviare un lavoro da Home Assistant solo dalla versione {minimum} del servizio (installata: {service}). Aggiorna il servizio Mira."
+    },
+    "run_job_failed": {
+      "message": "Mira non ha avviato il lavoro {job} di {skill}: {error}"
     }
   }
 }

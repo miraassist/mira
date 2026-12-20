@@ -9,6 +9,10 @@ VERSION = "0.55.0"
 # Minimum versions instead of one version, decisions 5, 7 and 8): raised only
 # when an older service would fail, not when it only misses a feature.
 MIN_SERVICE = "0.40.0"
+# The first service with POST /v1/jobs/{skill}/{job}/run: mira.run_job
+# refuses before calling an older one, which would answer 404 as for an
+# unknown job (mira-app docs/spec/run-job.md, Errors).
+RUN_JOB_SERVICE = "0.56.0"
 
 CONF_PERSONA = "persona"
 # Mira's own web search, switched at the service (docs/spec/web-search.md).

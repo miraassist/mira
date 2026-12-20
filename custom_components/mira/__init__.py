@@ -33,6 +33,7 @@ from .const import (
     CONF_SIDEBAR,
     DOMAIN,
     EVENT_STARTED,
+    RUN_JOB_SERVICE,
     VERSION,
 )
 from .coordinator import MiraCoordinator
@@ -74,6 +75,10 @@ SEND_MESSAGE_SCHEMA = vol.Schema(
 SERVICE_ACK_MESSAGE = "ack_message"
 ACK_MESSAGE_SCHEMA = vol.Schema({vol.Required("message_id"): cv.string})
 
+# mira.run_job (mira-app docs/spec/run-job.md): a scheduled job started by an
+# automation.
+SERVICE_RUN_JOB = "run_job"
+RUN_JOB_SCHEMA = vol.Schema({vol.Required("skill"): cv.string, vol.Required("job"): cv.string})
 
 SERVICE_ASSESS = "assess"
 SERVICE_DECIDE = "decide"
@@ -202,6 +207,31 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await entry.runtime_data.coordinator.async_request_refresh()
 
     hass.services.async_register(DOMAIN, SERVICE_ACK_MESSAGE, ack_message, schema=ACK_MESSAGE_SCHEMA)
+
+    async def run_job(call: ServiceCall) -> None:
+        """A scheduled job started now, also one that is off; the action
+        waits only for the start, the result is the job's message
+        (mira-app docs/spec/run-job.md). Not tried again: the automation's
+        trace shows the error; an older service is refused before calling."""
+        entry = loaded()
+        skill, job = call.data["skill"], call.data["job"]
+        coordinator = entry.runtime_data.coordinator
+        if coordinator.service_below(RUN_JOB_SERVICE):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="run_job_needs_update",
+                translation_placeholders={"minimum": RUN_JOB_SERVICE, "service": coordinator.service_version},
+            )
+        try:
+            await entry.runtime_data.client.run_job(skill, job, on_behalf=for_context(call.context))
+        except MiraError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="run_job_failed",
+                translation_placeholders={"skill": skill, "job": job, "error": str(err)},
+            ) from err
+
+    hass.services.async_register(DOMAIN, SERVICE_RUN_JOB, run_job, schema=RUN_JOB_SCHEMA)
 
     async def check(call: ServiceCall) -> ServiceResponse:
         """A watch group checked once by the service; an older service has

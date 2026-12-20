@@ -287,6 +287,20 @@
         }
       }
     },
+    "run_job": {
+      "name": "Geplanten Auftrag starten",
+      "description": "Startet einen geplanten Auftrag von Mira jetzt, auch einen ausgeschalteten. Sein Ergebnis kommt als seine Nachricht, wie zu seiner Uhrzeit. Miras Seite zeigt die beiden Schlüssel beim Auftrag.",
+      "fields": {
+        "skill": {
+          "name": "Skill",
+          "description": "Der Schlüssel des Skills, wie Miras Seite ihn beim Auftrag zeigt."
+        },
+        "job": {
+          "name": "Auftrag",
+          "description": "Der Schlüssel des Auftrags, wie Miras Seite ihn beim Auftrag zeigt."
+        }
+      }
+    },
     "assess": {
       "name": "Bewerten",
       "description": "Mira beurteilt, was passiert ist, gemessen am Ziel und mit den Daten, die sie nachschlägt und verdichtet; wenn es sich lohnt, formuliert sie eine Nachricht und stellt sie zu wie jede andere. Antwortet mit importance, spoken und message_id.",
@@ -649,6 +663,12 @@
     },
     "ack_failed": {
       "message": "Mira konnte die Nachricht nicht quittieren: {error}"
+    },
+    "run_job_needs_update": {
+      "message": "Mira kann einen Auftrag erst ab Service-Version {minimum} aus Home Assistant starten (installiert ist {service}). Bitte den Mira-Service aktualisieren."
+    },
+    "run_job_failed": {
+      "message": "Mira hat den Auftrag {job} von {skill} nicht gestartet: {error}"
     }
   }
 }

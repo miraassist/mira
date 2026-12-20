@@ -162,6 +162,16 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Status calls the service refused in a row (401).
         self._refusals = 0
 
+    @property
+    def service_version(self) -> str:
+        """The service's version as it said it last ("" if unknown)."""
+        return str((self.data or {}).get("version") or self.agent_version or "").lstrip("v")
+
+    def service_below(self, minimum: str) -> bool:
+        """The service is older than minimum; False when its version is
+        unknown or no x.y.z (docs/spec/versions.md, decision 9)."""
+        return _below(self.service_version, minimum)
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             status = await self.client.status(music_assistant_version(self.hass))
