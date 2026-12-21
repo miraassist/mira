@@ -41,7 +41,14 @@ from .const import (
 from .coordinator import MiraCoordinator
 from .labels import ensure_labels, remove_labels
 from .mail import async_setup_mail
-from .managed import async_config, clear_area_repairs, ensure_primaries, import_settings, sync_area_repairs
+from .managed import (
+    async_config,
+    clear_area_repairs,
+    ensure_primaries,
+    import_settings,
+    sync_area_repairs,
+    sync_own_repairs,
+)
 from .panel import async_register_panel, async_register_views, async_remove_panel
 from .signing import entry_signer, for_context
 from .telegram import async_setup_telegram
@@ -404,6 +411,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> bool
     # A satellite without an area is a repair (docs/spec/satellites-rooms.md);
     # once started, when every satellite is registered.
     entry.async_on_unload(async_at_started(hass, sync_area_repairs))
+    # So is a person's chosen calendar or list that is gone or not exposed
+    # (docs/spec/personal-calendars.md, decision 8).
+    entry.async_on_unload(async_at_started(hass, sync_own_repairs))
     entry.async_on_unload(async_at_started(hass, ensure_primaries))
     entry.async_on_unload(lambda: clear_area_repairs(hass))
     # Telegram through Home Assistant's own integration (telegram.py).
@@ -419,6 +429,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> bool
     @callback
     def _resend() -> None:  # a callback: it runs in the event loop, not in a thread
         sync_area_repairs(hass)
+        sync_own_repairs(hass)
         ensure_primaries(hass)
         _send_exposed(hass, entry)
 
@@ -436,6 +447,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MiraConfigEntry) -> bool
             # (docs/spec/context.md, 1.3).
             or event.data.get("action") == "create"
             or entity.split(".")[0] in ("assist_satellite", "light")
+            # A person's own calendar or list removed or renamed: its repair
+            # (docs/spec/personal-calendars.md, step 8).
+            or (entity.split(".")[0] in ("calendar", "todo") and event.data.get("action") in ("remove", "update"))
         ):
             resend.async_schedule_call()
 

@@ -33,7 +33,12 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN
 
 # Mira's settings on a person and on a satellite, the fields of options["mira"].
-PERSON_FIELDS = ("channels", "accept_from", "alone_is_me", "voice_threshold")
+PERSON_FIELDS = ("channels", "accept_from", "alone_is_me", "voice_threshold", "calendars", "todo_lists")
+# A person's own calendars and to-do lists (docs/spec/personal-calendars.md in
+# miraassist/mira-app), each field with the domain its entities have.
+PERSON_OWN = {"calendars": "calendar", "todo_lists": "todo"}
+# What a form that does not show it leaves as it was.
+PERSON_KEPT = ("voice_threshold", "calendars", "todo_lists")
 # What a person may set for themselves on the panel's card "Me"; the rest is an admin's.
 PERSON_OWN_FIELDS = ("accept_from", "alone_is_me")
 ACCEPT = ("all", "persons", "none")
@@ -106,6 +111,9 @@ def person_to_agent(data: dict[str, Any]) -> dict[str, Any]:
         out["alone_is_me"] = True
     if data.get("voice_threshold"):
         out["voice_threshold"] = data["voice_threshold"]
+    for field in PERSON_OWN:
+        if data.get(field):
+            out[field] = list(data[field])
     return out
 
 
@@ -115,6 +123,8 @@ def person_from_agent(person: dict[str, Any]) -> dict[str, Any]:
         "accept_from": person.get("accept_from") or "",
         "alone_is_me": bool(person.get("alone_is_me")),
         "voice_threshold": person.get("voice_threshold") or None,
+        "calendars": list(person.get("calendars") or []),
+        "todo_lists": list(person.get("todo_lists") or []),
     }
 
 
@@ -355,6 +365,15 @@ def normalize_person(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"accept_from must be all, persons or none, not {accept!r}")
     out["accept_from"] = "" if accept == "all" else accept
     out["alone_is_me"] = bool(out.get("alone_is_me"))
+    for field, domain in PERSON_OWN.items():
+        entities = out.get(field) or []
+        if isinstance(entities, str):
+            entities = entities.split(",")
+        entities = [e.strip() for e in entities if e and e.strip()]
+        for e in entities:
+            if not e.startswith(domain + "."):
+                raise ValueError(f"{e!r} in {field} is no {domain} entity")
+        out[field] = entities
     threshold = out.get("voice_threshold")
     if threshold in (None, "", 0):
         out["voice_threshold"] = None
@@ -390,11 +409,12 @@ async def save_settings(
 ) -> None:
     """Check the settings with the service, then store them on the persons and
     satellites. Raises ValueError or the client's errors; nothing is stored
-    then. A person's voice threshold that is left out stays as it was: the
-    integration's own form does not have it."""
+    then. A person's field that a form leaves out stays as it was
+    (PERSON_KEPT): the integration's own form has no voice threshold, an
+    older panel no own calendars."""
     current = person_settings(hass)
     persons = {
-        e: normalize_person({"voice_threshold": current.get(e, {}).get("voice_threshold"), **d})
+        e: normalize_person({**{k: current.get(e, {}).get(k) for k in PERSON_KEPT}, **d})
         for e, d in (persons or {}).items()
     }
     own = own_notify(hass)
@@ -425,6 +445,8 @@ async def save_settings(
         set_person_settings(hass, entity, data)
     for entity, data in satellites.items():
         set_satellite_settings(hass, entity, data)
+    if persons:
+        sync_own_repairs(hass)
 
 
 def entity_name(hass: HomeAssistant, entity_id: str) -> str:
@@ -488,11 +510,64 @@ def sync_area_repairs(hass: HomeAssistant) -> None:
         )
 
 
+ISSUE_OWN_MISSING = "person_list_missing_"
+
+
+def own_choices(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
+    """What a person's own calendars or to-do lists can be: the exposed
+    entities of the domain, by name (docs/spec/personal-calendars.md,
+    decision 6)."""
+    items = (
+        {"id": s.entity_id, "name": s.name}
+        for s in hass.states.async_all(domain)
+        if async_should_expose(hass, "conversation", s.entity_id)
+    )
+    return sorted(items, key=lambda c: c["name"])
+
+
+def missing_own(hass: HomeAssistant) -> dict[str, list[str]]:
+    """Per person, the chosen calendars and to-do lists that do not exist or
+    are not exposed (docs/spec/personal-calendars.md, decision 8)."""
+    out: dict[str, list[str]] = {}
+    for person, data in person_settings(hass).items():
+        gone = [
+            e
+            for field in PERSON_OWN
+            for e in data.get(field) or []
+            if hass.states.get(e) is None or not async_should_expose(hass, "conversation", e)
+        ]
+        if gone:
+            out[person] = gone
+    return out
+
+
+@callback
+def sync_own_repairs(hass: HomeAssistant) -> None:
+    """A repair for each person with a chosen calendar or list that is gone
+    or not exposed, and none for the others: what is open is compared with
+    what Home Assistant says now, as sync_area_repairs does."""
+    wanted = {ISSUE_OWN_MISSING + p: (p, gone) for p, gone in missing_own(hass).items()}
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN and issue_id.startswith(ISSUE_OWN_MISSING) and issue_id not in wanted:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+    for issue_id, (person, gone) in wanted.items():
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="person_list_missing",
+            translation_placeholders={"name": entity_name(hass, person), "entities": ", ".join(gone)},
+        )
+
+
 @callback
 def clear_area_repairs(hass: HomeAssistant) -> None:
-    """Takes away the repairs for satellites without an area."""
+    """Takes away the repairs for satellites without an area and for persons'
+    own calendars that are gone."""
     for domain, issue_id in list(ir.async_get(hass).issues):
-        if domain == DOMAIN and issue_id.startswith(ISSUE_NO_AREA):
+        if domain == DOMAIN and issue_id.startswith((ISSUE_NO_AREA, ISSUE_OWN_MISSING)):
             ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 

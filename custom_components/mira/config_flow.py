@@ -58,6 +58,7 @@ from .managed import (
     all_satellites,
     entity_name,
     notify_targets,
+    own_choices,
     person_settings,
     satellite_form_settings,
     save_settings,
@@ -745,6 +746,8 @@ FIELD_NAMES = {
         "channels": "Kanäle (notify-Ziele, z. B. Telegram-Chat, Companion-App)",
         "accept_from": "Nachrichten annehmen von",
         "alone_is_me": "Allein zu Hause sind die Satelliten ich",
+        "calendars": "Eigene Kalender (leer: der Kalender, der so heißt wie die Person)",
+        "todo_lists": "Eigene To-do-Listen (leer: die Liste, die so heißt wie die Person)",
         "presence": "Bewegungsmelder",
         "morning": "Beim Hereinkommen ansagen",
         "indicator": "Anzeige (z. B. LED-Ring)",
@@ -758,6 +761,8 @@ FIELD_NAMES = {
         "channels": "Channels (notify targets, e.g. Telegram chat, companion app)",
         "accept_from": "Take messages from",
         "alone_is_me": "Alone at home, the satellites are me",
+        "calendars": "Own calendars (empty: the calendar named like the person)",
+        "todo_lists": "Own to-do lists (empty: the list named like the person)",
         "presence": "Motion sensors",
         "morning": "Announce on entry",
         "indicator": "Indicator (e.g. LED ring)",
@@ -771,6 +776,8 @@ FIELD_NAMES = {
         "channels": "Canali (destinazioni notify, ad es. chat Telegram, app complementare)",
         "accept_from": "Accetta messaggi da",
         "alone_is_me": "Quando sono solo in casa, i satelliti sono io",
+        "calendars": "Calendari propri (vuoto: il calendario che porta il nome della persona)",
+        "todo_lists": "Liste di cose da fare proprie (vuoto: la lista che porta il nome della persona)",
         "presence": "Sensori di movimento",
         "morning": "Annuncia all'ingresso",
         "indicator": "Indicatore (ad es. anello LED)",
@@ -991,6 +998,18 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
                     selector.SelectSelectorConfig(options=list(ACCEPT), translation_key="accept_from")
                 ),
                 vol.Optional("alone_is_me", default=False): selector.BooleanSelector(),
+                # A person's own calendars and lists: only exposed ones
+                # (docs/spec/personal-calendars.md, decision 6).
+                vol.Optional("calendars"): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        include_entities=[c["id"] for c in own_choices(self.hass, "calendar")], multiple=True
+                    )
+                ),
+                vol.Optional("todo_lists"): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        include_entities=[c["id"] for c in own_choices(self.hass, "todo")], multiple=True
+                    )
+                ),
             }
         )
         return await self._sections("persons", all_persons(self.hass), person_settings(self.hass), fields, user_input)
@@ -1042,6 +1061,13 @@ class MiraOptionsFlow(ModelSteps, OptionsFlow):
         if user_input is not None:
             back = {v: k for k, v in self._names().items()}
             changes = {keys[k]: {back.get(f, f): x for f, x in v.items()} for k, v in user_input.items() if k in keys}
+            if step_id == "persons":
+                # A cleared selector leaves its key out; this form shows the
+                # own calendars and lists, so a missing one is cleared, not
+                # kept (save_settings keeps what a form leaves out).
+                for data in changes.values():
+                    data.setdefault("calendars", [])
+                    data.setdefault("todo_lists", [])
             try:
                 if step_id == "persons":
                     await save_settings(self.hass, entry, persons=changes)

@@ -603,6 +603,10 @@
       "title": "La regola {name} non è attiva",
       "description": "Mira è partita senza di essa. {text}\n\nModifica il file nella cartella hooks accanto a mira.yaml. Il problema scompare da qui non appena il file si carica."
     },
+    "person_list_missing": {
+      "title": "Mira non trova un calendario o una lista di {name}",
+      "description": "Tra i calendari e le liste di cose da fare propri di {name}, Mira non vede {entities}: è stato rimosso, rinominato o non è più esposto. Fino ad allora Mira lo lascia fuori dal riepilogo di {name} e non lo propone per nuove voci.\n\nEsponilo di nuovo in Impostazioni → Assistenti vocali → Esponi, oppure scegli di nuovo i calendari di {name} nelle impostazioni di Mira per le persone. Questo messaggio scompare non appena Mira li vede tutti."
+    },
     "satellite_no_area": {
       "title": "Mira non sa dove si trova {name}",
       "description": "{name} non ha un'area in Home Assistant, quindi Mira non conosce la sua stanza. Puoi parlarci, ma Mira non parla lì di sua iniziativa, il suo anello non mostra nulla, per un timer, la radio o la musica lì bisogna nominare la stanza, e la musica nella stanza non si abbassa mentre ci parli.\n\n[Apri {name}]({link}) e scegli un'area nelle sue impostazioni. Questo messaggio scompare non appena ha un'area."
