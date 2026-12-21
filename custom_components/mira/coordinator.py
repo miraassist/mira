@@ -12,6 +12,7 @@ from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .access import revoke_made_token, token_works
 from .api import MiraAuthError, MiraClient, MiraError, MiraInvalidConfig
@@ -174,7 +175,7 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            status = await self.client.status(music_assistant_version(self.hass))
+            status = await self.client.status(music_assistant_version(self.hass), await fritz_version(self.hass))
         except MiraAuthError as err:
             self._refused()
             raise UpdateFailed(str(err)) from err
@@ -365,6 +366,24 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Sending watchers, persons and rooms waits for the service: %s", err)
             return
         self._synced = True
+
+
+# Mira FRITZ!Box, whose version the status call names for the bulletins
+# (mira-app docs/spec/bulletins.md, step 9).
+FRITZ_DOMAIN = "mira_fritz"
+
+
+async def fritz_version(hass: HomeAssistant) -> str | None:
+    """Mira FRITZ!Box's version from its manifest, as Home Assistant's loader
+    knows it; None while it is not set up."""
+    if not hass.config_entries.async_entries(FRITZ_DOMAIN):
+        return None
+    try:
+        integration = await async_get_integration(hass, FRITZ_DOMAIN)
+    except IntegrationNotFound:
+        _LOGGER.debug("Mira FRITZ!Box has a config entry but no integration; its version is not named")
+        return None
+    return str(integration.version) if integration.version else None
 
 
 def music_assistant_version(hass: HomeAssistant) -> str | None:

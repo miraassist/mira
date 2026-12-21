@@ -238,3 +238,30 @@ async def test_UR14_without_music_assistant_only_the_integration_is_named(hass, 
 
     calls = [url for method, url, _, _ in aioclient_mock.mock_calls if method == "GET" and url.path == "/v1/status"]
     assert calls and not calls[-1].query
+
+
+async def test_bu15_the_integration_sends_mira_fritzboxs_version(hass, aioclient_mock, entry):
+    """BU-15 (mira-app docs/spec/bulletins.md): with a config entry of
+    mira_fritz the status call names its version; without one, no fritz."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from pytest_homeassistant.common import MockConfigEntry
+
+    aioclient_mock.get(f"{AGENT_URL}/v1/status", json=STATUS)
+    fritz = MockConfigEntry(domain="mira_fritz")
+    fritz.add_to_hass(hass)
+    with patch(
+        "custom_components.mira.coordinator.async_get_integration",
+        AsyncMock(return_value=SimpleNamespace(version="0.8.0")),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    calls = [url for method, url, _, _ in aioclient_mock.mock_calls if method == "GET" and url.path == "/v1/status"]
+    assert calls and dict(calls[-1].query) == {"fritz": "0.8.0"}
+
+    await hass.config_entries.async_remove(fritz.entry_id)
+    before = len(calls)
+    await entry.runtime_data.coordinator.async_refresh()
+    calls = [url for method, url, _, _ in aioclient_mock.mock_calls if method == "GET" and url.path == "/v1/status"]
+    assert len(calls) > before and "fritz" not in calls[-1].query
