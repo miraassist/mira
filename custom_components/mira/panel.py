@@ -39,6 +39,7 @@ from .managed import (
     all_satellites,
     entity_name,
     notify_targets,
+    own_choices,
     person_settings,
     satellite_area,
     satellite_form_settings,
@@ -290,7 +291,16 @@ class MiraSettingsView(HomeAssistantView):
             items = [
                 {"entity": e, "name": entity_name(hass, e), "settings": current.get(e, {})} for e in all_persons(hass)
             ]
-            return web.json_response({"items": items, "notify": notify_targets(hass)})
+            return web.json_response(
+                {
+                    "items": items,
+                    "notify": notify_targets(hass),
+                    # A person's own calendars and lists: the exposed ones
+                    # (docs/spec/personal-calendars.md).
+                    "calendars": own_choices(hass, "calendar"),
+                    "todo_lists": own_choices(hass, "todo"),
+                }
+            )
         if kind == "satellites":
             current = satellite_form_settings(hass)
             areas = ar.async_get(hass)

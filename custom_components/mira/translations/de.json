@@ -603,6 +603,10 @@
       "title": "Die Regel {name} ist nicht aktiv",
       "description": "Mira ist ohne sie gestartet. {text}\n\nÄndere die Datei im Ordner hooks neben der mira.yaml. Die Meldung verschwindet hier, sobald die Datei lädt."
     },
+    "person_list_missing": {
+      "title": "Mira findet einen Kalender oder eine Liste von {name} nicht",
+      "description": "Unter den eigenen Kalendern und To-do-Listen von {name} sieht Mira {entities} nicht: Er wurde entfernt, umbenannt oder ist nicht mehr freigegeben. Bis dahin lässt Mira ihn im Briefing von {name} weg und bietet ihn für neue Einträge nicht an.\n\nGib ihn unter Einstellungen → Sprachassistenten → Entitäten wieder frei, oder wähle die Kalender von {name} in Miras Einstellungen für Personen neu. Diese Meldung verschwindet, sobald Mira alle sieht."
+    },
     "satellite_no_area": {
       "title": "Mira weiß nicht, wo {name} steht",
       "description": "{name} hat in Home Assistant keinen Bereich, deshalb kennt Mira keinen Raum dafür. Du kannst mit ihm sprechen, aber Mira meldet sich dort nicht von selbst, sein Ring zeigt nichts an, für einen Timer, das Radio oder Musik dort musst du den Raum nennen, und Musik im Raum wird nicht leiser, während du mit ihm sprichst.\n\n[{name} öffnen]({link}) und in seinen Einstellungen einen Bereich wählen. Diese Meldung verschwindet, sobald er einen Bereich hat."

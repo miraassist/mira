@@ -603,6 +603,10 @@
       "title": "The rule {name} is not active",
       "description": "Mira started without it. {text}\n\nChange the file in the folder hooks next to mira.yaml. The problem disappears here once the file loads."
     },
+    "person_list_missing": {
+      "title": "Mira cannot find a calendar or list of {name}",
+      "description": "Among {name}'s own calendars and to-do lists, Mira cannot see {entities}: it was removed, renamed or is no longer exposed. Until then Mira leaves it out of {name}'s briefing and does not offer it for new entries.\n\nExpose it again under Settings → Voice assistants → Expose, or choose {name}'s calendars anew in Mira's settings for persons. This message disappears once Mira sees all of them."
+    },
     "satellite_no_area": {
       "title": "Mira does not know where {name} stands",
       "description": "{name} has no area in Home Assistant, so Mira knows no room for it. You can talk to it, but Mira does not speak there on her own, its ring shows nothing, a timer, the radio or music there needs the room named, and music in the room does not get quieter while you talk to it.\n\n[Open {name}]({link}) and choose an area in its settings. This message disappears once it has an area."
