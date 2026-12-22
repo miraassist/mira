@@ -141,7 +141,7 @@
       },
       "persons": {
         "title": "Einstellungen für Personen",
-        "description": "Jede Person aus Home Assistant ist auch für Mira eine Person. Klapp eine auf und stell ein, was Mira zusätzlich braucht; gespeichert wird an der Person selbst. Leer gelassen gibt es keine Einstellungen. {error}",
+        "description": "Jede Person aus Home Assistant ist auch für Mira eine Person. Klapp eine auf und stell ein, was Mira zusätzlich braucht; gespeichert wird an der Person selbst. Leer gelassen gibt es keine Einstellungen. Eigene Kalender und Listen: per Sprache nur mit Stimmerkennung; im eigenen Chat immer. {error}",
         "data": {
           "alone_is_me": "Allein zu Hause sind die Satelliten ich",
           "channels": "Kanäle",
