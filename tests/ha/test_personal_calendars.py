@@ -2,7 +2,9 @@
 miraassist/mira-app, step 2): chosen in the person settings, sent to the
 service, and a repair for one that is gone."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.helpers import entity_registry as er
@@ -100,3 +102,19 @@ async def test_ok12_a_repair_for_a_chosen_calendar_that_is_gone(
     async_expose_entity(hass, "conversation", "calendar.anna_arbeit", True)
     await settle()
     assert issues.async_get_issue(DOMAIN, f"person_list_missing_{anna}") is None
+
+
+def test_ok18_the_persons_step_says_own_calendars_come_by_voice_only_with_voice_recognition():
+    """OK-18 (docs/spec/personal-calendars.md, decision 13): the options step
+    "Persons" says in every language that a person's own calendars and lists
+    come by voice only with voice recognition, in their own chat always."""
+    base = Path(__file__).resolve().parents[2] / "custom_components" / "mira"
+    want = {
+        "strings.json": "by voice only with voice recognition; in your own chat always",
+        "translations/en.json": "by voice only with voice recognition; in your own chat always",
+        "translations/de.json": "per Sprache nur mit Stimmerkennung; im eigenen Chat immer",
+        "translations/it.json": "a voce solo con il riconoscimento vocale; nella propria chat sempre",
+    }
+    for name, sentence in want.items():
+        texts = json.loads((base / name).read_text(encoding="utf-8"))
+        assert sentence in texts["options"]["step"]["persons"]["description"], name

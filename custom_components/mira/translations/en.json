@@ -141,7 +141,7 @@
       },
       "persons": {
         "title": "Settings for persons",
-        "description": "Every person in Home Assistant is a person for Mira too. Expand one and set what Mira needs on top; it is stored on the person itself. Left empty, there are no settings. {error}",
+        "description": "Every person in Home Assistant is a person for Mira too. Expand one and set what Mira needs on top; it is stored on the person itself. Left empty, there are no settings. Own calendars and lists: by voice only with voice recognition; in your own chat always. {error}",
         "data": {
           "alone_is_me": "Alone at home, the satellites are me",
           "channels": "Channels",

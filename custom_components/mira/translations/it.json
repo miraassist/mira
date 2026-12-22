@@ -141,7 +141,7 @@
       },
       "persons": {
         "title": "Impostazioni per le persone",
-        "description": "Ogni persona in Home Assistant è una persona anche per Mira. Espandine una e imposta ciò che serve in più a Mira; viene salvato sulla persona stessa. Se lasci vuoto, non ci sono impostazioni. {error}",
+        "description": "Ogni persona in Home Assistant è una persona anche per Mira. Espandine una e imposta ciò che serve in più a Mira; viene salvato sulla persona stessa. Se lasci vuoto, non ci sono impostazioni. Calendari e liste propri: a voce solo con il riconoscimento vocale; nella propria chat sempre. {error}",
         "data": {
           "alone_is_me": "Quando sono solo in casa, i satelliti sono io",
           "channels": "Canali",
