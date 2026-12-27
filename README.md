@@ -97,6 +97,7 @@ server. Details: [system documentation](https://github.com/miraassist/mira-app/b
 
 ```sh
 uv venv --python 3.14 && uv pip install -r requirements_test.txt
+uv pip install -r requirements_test.txt -c "$(.venv/bin/python scripts/ha_next.py constraints)"
 .venv/bin/python -m pytest                            # integration
 scripts/check.sh                                      # all CI checks incl. hassfest, before a push
 ```

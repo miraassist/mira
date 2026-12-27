@@ -15,6 +15,12 @@ too; betas are not tested: PyPI's newest version is the newest stable one.
       Run inside the environment with that Home Assistant installed: the
       packages of requirements_test.txt besides the plugin, at the versions
       that Home Assistant's own components pin.
+
+  scripts/ha_next.py constraints
+      Run inside the environment with that Home Assistant installed: the path
+      of its package_constraints.txt, the versions Home Assistant itself runs
+      with. Without them a package's newest release comes in, also one that
+      Home Assistant and the test plugin cannot work with yet.
 """
 
 from __future__ import annotations
@@ -67,10 +73,21 @@ def pins(requirements: str) -> None:
     print("\n".join(pinned[name] for name in wanted))
 
 
+def constraints() -> None:
+    import homeassistant
+
+    path = Path(homeassistant.__file__).with_name("package_constraints.txt")
+    if not path.is_file():
+        sys.exit(f"this Home Assistant has no {path}")
+    print(path)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["plugin"]:
         plugin()
     elif len(sys.argv) == 3 and sys.argv[1] == "pins":
         pins(sys.argv[2])
+    elif sys.argv[1:] == ["constraints"]:
+        constraints()
     else:
         sys.exit(__doc__)

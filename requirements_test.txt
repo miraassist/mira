@@ -3,6 +3,8 @@
 # every Home Assistant version) pins the Home Assistant version; the rest are
 # the requirements of HA's conversation and frontend components, which the
 # harness does not install by itself. Bump together (scripts/ha_next.py pins).
+# Install them a second time with the versions Home Assistant pins for all
+# other packages (scripts/ha_next.py constraints), as README.md shows.
 pytest-homeassistant==2026.12.2
 gazetteer-matcher==1.1.0
 hassil==3.13.1
