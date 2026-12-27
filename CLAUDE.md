@@ -133,6 +133,9 @@ wrong action like a tool run twice, a lost result, a false error).
 
 ## Releasing
 
+- **Follow [docs/releasing.md](docs/releasing.md) step by step.** Every release gets a **title**
+  (`X.Y.Z: <what is new, in a few words>`) and written notes; the workflow sets neither. A release is done only when
+  the guide's last look shows both on GitHub.
 - **Semantic versioning**: a patch for fixes, a minor version for features and changed configuration. The service
   and the integration each have their own version and release apart; a live change raises the version of the side it
   changes. Each names the oldest version of the other it works with (`MinIntegration`, `MIN_SERVICE`), raised only

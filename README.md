@@ -108,7 +108,7 @@ The Mira service, the test Home Assistant and the docs are in
 Releases: the integration has its own version. Raise it in `custom_components/mira/const.py` and
 `custom_components/mira/manifest.json` and tag `vX.Y.Z`; the release workflow refuses a tag that does not match. It
 names the oldest Mira service it works with (`MIN_SERVICE` in `const.py`), raised only when an older service would
-fail; such a release says so first in its notes.
+fail; such a release says so first in its notes. Step by step: [Releasing](docs/releasing.md).
 
 ## Support Mira
 
