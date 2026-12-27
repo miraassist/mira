@@ -30,6 +30,13 @@ jobs:
             echo "const.py says $code, tag says $want" >&2
             exit 1
           fi
+      # The title and the notes the maintainer has seen (docs/releasing.md); without them nothing is published.
+      - name: Title and notes of this version
+        id: notes
+        run: |
+          text="$(scripts/release-notes.sh "$GITHUB_REF_NAME")"
+          echo "title=$(head -n 1 <<<"$text")" >> "$GITHUB_OUTPUT"
+          tail -n +3 <<<"$text" > "$RUNNER_TEMP/notes.md"
       - run: mkdir dist
       - name: Integration as a zip for HACS
         # HACS installs the integration from this asset (hacs.json: zip_release),
@@ -40,4 +47,5 @@ jobs:
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           files: dist/*
-          generate_release_notes: true
+          name: ${{ steps.notes.outputs.title }}
+          body_path: ${{ runner.temp }}/notes.md
