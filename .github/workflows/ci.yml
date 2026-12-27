@@ -18,6 +18,10 @@ jobs:
       # The fake speaker reads a sound's length with ffprobe (docs/spec/fake-devices.md).
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: uv venv --python 3.14 && uv pip install -r requirements_test.txt
+      # Everything else at the versions Home Assistant pins, not the newest ones.
+      - run: |
+          constraints=$(uv run --no-project python scripts/ha_next.py constraints)
+          uv pip install -r requirements_test.txt -c "$constraints"
       - run: uv run --no-project python -m pytest
 
   hassfest:

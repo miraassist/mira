@@ -22,6 +22,9 @@ jobs:
         run: python3 scripts/ha_next.py plugin
       - run: uv venv --python 3.14 && uv pip install "pytest-homeassistant==${{ steps.newest.outputs.plugin }}"
       - run: uv run --no-project python scripts/ha_next.py pins requirements_test.txt | tee requirements_next.txt
-      - run: uv pip install -r requirements_next.txt
+      # The plugin again, so that what it brings gets Home Assistant's versions too.
+      - run: |
+          constraints=$(uv run --no-project python scripts/ha_next.py constraints)
+          uv pip install "pytest-homeassistant==${{ steps.newest.outputs.plugin }}" -r requirements_next.txt -c "$constraints"
       - run: echo "Home Assistant ${{ steps.newest.outputs.ha }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - run: uv run --no-project python -m pytest
