@@ -48,6 +48,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 from homeassistant.util.yaml import load_yaml
@@ -204,7 +205,7 @@ def _check_step(rule: _Rule, step: Any) -> None:
     if "scene" in step:
         if not isinstance(step["scene"], str) or _templated(step["scene"]):
             raise NotAllowed("the scene of a task must be written out, not a template")
-        _check_entities(rule, {step["scene"]})
+        _check_entities(rule, {_resolve(rule.hass, step["scene"])})
         return
     if "domain" in step and "device_id" in step:
         _check_device_action(rule, step)
@@ -241,7 +242,7 @@ def _check_call(rule: _Rule, step: dict[str, Any], name: Any) -> None:
         return
     if domain in _NEVER or domain in rule.domains:
         raise NotAllowed(f"a task may not call {name}")
-    target = _target(step, name)
+    target = _target(rule.hass, step, name)
     described = rule.services.get(domain, {}).get(service)
     if domain == "script" and (described is None or "target" not in described):
         # A script called by its name: it is what it reaches.
@@ -251,20 +252,51 @@ def _check_call(rule: _Rule, step: dict[str, Any], name: Any) -> None:
             f"a task may not call {name}: it names no entities, so it could switch anything;"
             " put it in a script and expose that to Assist"
         )
-    broad = "all" in target.get("entity_id", []) or any(target.get(key) for key in _BROAD_KEYS)
+    everything = "all" in target.get("entity_id", [])
+    broad = everything or any(target.get(key) for key in _BROAD_KEYS)
     if broad and (domain in rule.domains or any(e.split(".", 1)[0] == domain for e in rule.entities)):
         raise NotAllowed(f"{name} on areas or devices might reach a protected entity; name the entities")
     selected = async_extract_referenced_entity_ids(rule.hass, TargetSelection(target), primary_entities_only=False)
-    # In an area or on a device an action switches its own domain's
-    # entities only, as Home Assistant does: a light in the hall, not the
-    # lock there.
-    indirect = {e for e in selected.indirectly_referenced if e.split(".", 1)[0] == domain}
-    _check_entities(rule, selected.referenced | indirect)
+    indirect = selected.indirectly_referenced
+    if everything:
+        indirect = indirect | _all_entities(rule.hass)
+    # In an area, on a device or on all, an action of an entity domain
+    # switches its own domain's entities only, as Home Assistant does: a light
+    # in the hall, not the lock there. An integration's own action
+    # (nuki.lock_n_go) acts on other domains' entities, so all of them count.
+    own_domain = domain in rule.hass.data.get(DATA_INSTANCES, {})
+    if own_domain:
+        indirect = {e for e in indirect if e.split(".", 1)[0] == domain}
+    _check_entities(rule, selected.referenced)
+    try:
+        _check_entities(rule, indirect)
+    except NotAllowed as err:
+        if own_domain:
+            raise
+        raise NotAllowed(
+            f"{name} on all, areas or devices might reach more than meant ({err}); name the entities"
+        ) from err
 
 
-def _target(step: dict[str, Any], name: str) -> dict[str, list[str]]:
+def _all_entities(hass: HomeAssistant) -> set[str]:
+    """Every entity, those without a state right now too."""
+    registered = {e.entity_id for e in er.async_get(hass).entities.values() if not e.disabled}
+    return registered | set(hass.states.async_entity_ids())
+
+
+def _resolve(hass: HomeAssistant, entity: str) -> str:
+    """The entity id Home Assistant makes of a target: written in lower case,
+    or found by its registry id."""
+    entity_id = er.async_resolve_entity_id(er.async_get(hass), entity.lower())
+    if entity_id is None:
+        raise NotAllowed(f"unknown entity {entity}")
+    return entity_id
+
+
+def _target(hass: HomeAssistant, step: dict[str, Any], name: str) -> dict[str, list[str]]:
     """Where an action points, gathered as Home Assistant does: its target,
-    its data (data_template too) and an entity_id on the step itself."""
+    its data (data_template too) and an entity_id on the step itself. The
+    entities come as entity ids, "all" as it is."""
     target: dict[str, list[str]] = {}
     holders = [(key, step.get(key)) for key in ("target", "data", "data_template")]
     holders.append(("step", {"entity_id": step["entity_id"]} if "entity_id" in step else None))
@@ -273,6 +305,9 @@ def _target(step: dict[str, Any], name: str) -> dict[str, list[str]]:
             continue
         if not isinstance(holder, dict):
             raise NotAllowed(f"the {key} of {name} must be written out, not a template")
+        # Home Assistant renders keys too: one could turn out as entity_id.
+        if any(_templated(k) for k in holder):
+            raise NotAllowed(f"the keys in the {key} of {name} must be written out, not a template")
         for target_key in _TARGET_KEYS:
             value = holder.get(target_key)
             if value is None:
@@ -280,7 +315,10 @@ def _target(step: dict[str, Any], name: str) -> dict[str, list[str]]:
             if _templated(value):
                 raise NotAllowed(f"the targets of {name} must be written out, not a template")
             ids = value.split(",") if isinstance(value, str) else value if isinstance(value, list) else [value]
-            target.setdefault(target_key, []).extend(str(v).strip() for v in ids)
+            ids = [str(v).strip() for v in ids]
+            if target_key == "entity_id":
+                ids = ["all" if v.lower() == "all" else _resolve(hass, v) for v in ids if v.lower() != "none"]
+            target.setdefault(target_key, []).extend(ids)
     return target
 
 
