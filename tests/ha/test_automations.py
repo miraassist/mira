@@ -254,6 +254,83 @@ async def test_a_task_may_not_switch_what_is_labelled_confirm(hass):
         await validate(hass, task)
 
 
+async def test_AE07_a_target_is_read_as_home_assistant_reads_it(hass):
+    from homeassistant.helpers import entity_registry as er
+
+    ids = await house(hass)
+    domains, entities = set(FORBIDDEN["domains"]), set(FORBIDDEN["entities"])
+    for sneaky in (
+        {"action": "cover.open_cover", "target": {"entity_id": ids["door"]}},
+        {"action": "cover.open_cover", "entity_id": [ids["door"]]},
+        {"action": "cover.open_cover", "target": {"entity_id": "cover.GARAGE"}},
+        {"action": "cover.open_cover", "data": {"{{ 'entity_id' }}": "cover.garage"}},
+        {"action": "cover.open_cover", "target": {"{{ 'entity_id' }}": "cover.garage"}},
+        {"action": "script.turn_on", "target": {"entity_id": "Script.Geheim"}},
+        {"scene": "Scene.Nacht"},
+        # An id Home Assistant does not know.
+        {"action": "cover.open_cover", "target": {"entity_id": "0123456789abcdef0123456789abcdef"}},
+    ):
+        with pytest.raises(NotAllowed):
+            await check_actions(hass, [sneaky], domains, entities)
+    light = er.async_get(hass).async_get("light.flur").id
+    fine = [
+        {"action": "light.turn_on", "target": {"entity_id": light}},
+        {"action": "light.turn_on", "target": {"entity_id": "Light.Flur"}},
+        {"scene": "Scene.Abend"},
+        # A template in a key that names no target, deeper in the data.
+        {"action": "notify.phone", "data": {"message": "x", "data": {"{{ 'tag' }}": "y"}}},
+    ]
+    await check_actions(hass, fine, domains, entities)
+
+
+async def test_AE08_all_is_every_entity_of_the_actions_domain(hass):
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+
+    await house(hass)
+    # Nothing else is protected here: what refuses is what "all" reaches.
+    domains, entities = {"lock"}, set()
+    scripts = {"action": "script.turn_on", "target": {"entity_id": "all"}}
+    with pytest.raises(NotAllowed, match=r"script\.geheim"):
+        await check_actions(hass, [scripts], domains, entities)
+    for everything in ("all", "ALL"):
+        with pytest.raises(NotAllowed, match=r"lock\.haustuer"):
+            await check_actions(
+                hass, [{"action": "scene.turn_on", "target": {"entity_id": everything}}], domains, entities
+            )
+    with pytest.raises(NotAllowed):
+        await check_actions(
+            hass, [{"action": "cover.open_cover", "target": {"entity_id": "ALL"}}], domains, {"cover.garage"}
+        )
+    await check_actions(hass, [{"action": "light.turn_off", "target": {"entity_id": "all"}}], domains, entities)
+    async_expose_entity(hass, "conversation", "script.geheim", True)
+    await check_actions(hass, [scripts], domains, entities)
+
+
+async def test_AE09_an_integrations_own_action_on_an_area_counts_every_entity(hass):
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers.service import async_set_service_schema
+
+    ids = await house(hass)
+    domains, entities = set(FORBIDDEN["domains"]), set(FORBIDDEN["entities"])
+    kitchen = ar.async_get(hass).async_create("Küche").id
+    registry = er.async_get(hass)
+    lamp = registry.async_get_or_create("light", "test", "kitchen_light", suggested_object_id="kueche")
+    registry.async_update_entity(lamp.entity_id, area_id=kitchen)
+    hass.services.async_register("nuki", "lock_n_go", lambda call: None)
+    async_set_service_schema(
+        hass, "nuki", "lock_n_go", {"target": {"entity": [{"integration": "nuki", "domain": ["lock"]}]}, "fields": {}}
+    )
+    for target in ({"area_id": ids["flur"]}, {"device_id": ids["garage"]}, {"entity_id": "all"}):
+        with pytest.raises(NotAllowed, match="name the entities"):
+            await check_actions(hass, [{"action": "nuki.lock_n_go", "target": target}], domains, entities)
+    fine = [
+        {"action": "nuki.lock_n_go", "target": {"area_id": kitchen}},
+        {"action": "light.turn_on", "target": {"area_id": ids["flur"]}},
+    ]
+    await check_actions(hass, fine, domains, entities)
+
+
 # --- Changing the household's tasks (docs/spec/tasks-editing.md) ---------------------------------------
 
 HOUSEHOLD = {
