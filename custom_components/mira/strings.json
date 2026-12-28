@@ -697,7 +697,7 @@
     },
     "routines_problem": {
       "title": "Too little history for routines",
-      "description": "{text}\n\nMira notices routines from Home Assistant's history. After you raise the setting, Home Assistant needs three weeks to collect that much history; the problem then disappears by itself."
+      "description": "{text}\n\nMira notices routines from Home Assistant's history. After you raise the setting and restart Home Assistant, the problem disappears by itself. The longer history then builds up over time."
     },
     "service_too_old": {
       "title": "Update the Mira service",

@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.hassio import is_hassio
+from homeassistant.helpers.recorder import get_instance
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
@@ -160,6 +161,8 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._odd_versions: set[str] = set()
         # The Supervisor was asked once to look for the app's update.
         self._store_reloaded = False
+        # The recorder's values could not be read; logged once.
+        self._recorder_unread = False
         # Status calls the service refused in a row (401).
         self._refusals = 0
 
@@ -175,7 +178,9 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            status = await self.client.status(music_assistant_version(self.hass), await fritz_version(self.hass))
+            status = await self.client.status(
+                music_assistant_version(self.hass), await fritz_version(self.hass), self._recorder()
+            )
         except MiraAuthError as err:
             self._refused()
             raise UpdateFailed(str(err)) from err
@@ -194,6 +199,39 @@ class MiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             status.get("min_integration") or self.agent_min_integration,
         )
         return status
+
+    def _recorder(self) -> dict[str, str]:
+        """How long Home Assistant's recorder keeps, as the status call's
+        parameters: the days set, whether it deletes at all, the time of its
+        oldest state (mira-app docs/spec/routines.md, decision 29). Read in
+        memory, no database query. They are attributes of the recorder, no
+        promised interface: what cannot be read is logged once and left out,
+        and the service then makes no repair."""
+        try:
+            recorder = get_instance(self.hass)
+        except KeyError:
+            return self._recorder_not_read("Home Assistant runs without its recorder")
+        try:
+            out = {
+                "recorder_keep_days": str(int(recorder.keep_days)),
+                "recorder_auto_purge": "true" if recorder.auto_purge else "false",
+            }
+            if (oldest := recorder.states_manager.oldest_ts) is not None:
+                out["recorder_oldest"] = str(int(oldest))
+        except (AttributeError, TypeError, ValueError) as err:
+            return self._recorder_not_read(repr(err))
+        return out
+
+    def _recorder_not_read(self, why: str) -> dict[str, str]:
+        """Nothing to tell of the recorder; the reason is logged once."""
+        if not self._recorder_unread:
+            self._recorder_unread = True
+            _LOGGER.warning(
+                "Could not read how long Home Assistant's recorder keeps (%s);"
+                " Mira is not told and shows no repair for it",
+                why,
+            )
+        return {}
 
     def _refused(self) -> None:
         """The service refused the status call (401): its token or its key

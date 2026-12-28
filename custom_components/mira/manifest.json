@@ -4,7 +4,8 @@
   "after_dependencies": [
     "assist_pipeline",
     "blueprint",
-    "hassio"
+    "hassio",
+    "recorder"
   ],
   "codeowners": [
     "@miraassist"
