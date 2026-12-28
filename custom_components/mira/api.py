@@ -465,14 +465,18 @@ class MiraClient:
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise MiraError(f"POST {path}: {err!r}") from err
 
-    async def status(self, music_assistant: str | None = None, fritz: str | None = None) -> dict[str, Any]:
+    async def status(
+        self, music_assistant: str | None = None, fritz: str | None = None, recorder: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         """What waits, quiet mode and the problems. music_assistant is Music
         Assistant's version, which the service puts into its usage report
         beside this integration's (X-Mira-Integration; mira-app
         docs/spec/usage-reports.md, decision 21); fritz is Mira FRITZ!Box's,
-        for the bulletins (docs/spec/bulletins.md, step 9). An older service
-        ignores both."""
-        params = {k: v for k, v in (("music_assistant", music_assistant), ("fritz", fritz)) if v} or None
+        for the bulletins (docs/spec/bulletins.md, step 9); recorder is how long
+        Home Assistant's recorder keeps, as parameters (docs/spec/routines.md,
+        step 9). An older service ignores them all."""
+        params = {k: v for k, v in (("music_assistant", music_assistant), ("fritz", fritz)) if v}
+        params = params | (recorder or {}) or None
         return await self._request("GET", "/v1/status", 10, on_behalf=FOR_INTEGRATION, params=params)
 
     async def diagnostics(self) -> dict[str, Any]:

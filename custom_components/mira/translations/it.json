@@ -697,7 +697,7 @@
     },
     "routines_problem": {
       "title": "Troppo poca cronologia per le abitudini",
-      "description": "{text}\n\nMira riconosce le abitudini dalla cronologia di Home Assistant. Dopo che hai aumentato l'impostazione, Home Assistant ha bisogno di tre settimane per raccogliere così tanta cronologia; poi il problema scompare da solo."
+      "description": "{text}\n\nMira riconosce le abitudini dalla cronologia di Home Assistant. Dopo che hai aumentato l'impostazione e riavviato Home Assistant, il problema scompare da solo. La cronologia più lunga si accumula poi con il tempo."
     },
     "service_too_old": {
       "title": "Aggiorna il servizio Mira",
