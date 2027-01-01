@@ -44,7 +44,7 @@ jobs:
         # Only the tracked files, at the zip's root: HACS unpacks it into
         # custom_components/mira.
         run: git archive --format=zip -o dist/mira.zip "HEAD:custom_components/mira"
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           files: dist/*
           name: ${{ steps.notes.outputs.title }}
